@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Helios Relay: Power the Solar System</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <main class="app-shell">
+      <section class="mission-header" aria-label="Mission overview">
+        <div class="brand-block">
+          <p class="eyebrow">Helios Relay Network</p>
+          <h1>Helios Relay: Power the Solar System</h1>
+        </div>
+        <div class="mission-metrics" aria-live="polite">
+          <span>Efficiency <strong id="hud-efficiency">0%</strong></span>
+          <span>Delivered <strong id="hud-delivered">0 MW</strong></span>
+          <span>Thermal Margin <strong id="hud-thermal">--</strong></span>
+        </div>
+      </section>
+
+      <nav class="route-strip" aria-label="Relay route">
+        <ol id="route-list">
+          <li class="active" data-zone="sun"><span></span>Sun</li>
+          <li data-zone="mercury"><span></span>Mercury Zone</li>
+          <li data-zone="venus"><span></span>Venus Zone</li>
+          <li data-zone="earth"><span></span>Earth Orbit</li>
+          <li data-zone="ground"><span></span>Ground Rectenna</li>
+        </ol>
+      </nav>
+
+      <section class="game-layout">
+        <section class="simulation-panel" aria-label="Helios relay simulator">
+          <canvas id="sim-canvas" width="1280" height="720" tabindex="0" aria-label="Animated solar relay network"></canvas>
+        </section>
+
+        <aside class="control-panel" aria-label="Mission controls">
+          <section class="directive-block" aria-live="polite">
+            <p id="step-kicker" class="step-kicker">Step 1 of 10</p>
+            <h2 id="directive-title">Deploy Helios Collector near Mercury's orbital region.</h2>
+            <p id="directive-body">Launch the collector into the high-flux solar lane inside Mercury's orbital region.</p>
+          </section>
+
+          <section class="summary-block" aria-label="Step explanation">
+            <h3>What is happening</h3>
+            <p id="summary-body">The mission starts by placing a solar collector close to the Sun, near Mercury's orbit, where sunlight is much stronger than it is near Earth.</p>
+          </section>
+
+          <section id="step-controls" class="step-controls" aria-label="Step control"></section>
+
+          <div class="action-row">
+            <button id="primary-action" class="primary-action" type="button">Deploy Helios Collector</button>
+            <button id="back-action" type="button">Back</button>
+            <button id="reset-action" type="button">Reset</button>
+          </div>
+
+          <p id="step-feedback" class="step-feedback" aria-live="polite"></p>
+
+          <section class="telemetry" aria-label="Energy telemetry">
+            <div class="telemetry-row">
+              <span>Solar capture</span>
+              <strong id="metric-captured">0 MW</strong>
+            </div>
+            <div class="telemetry-row">
+              <span>Beam integrity</span>
+              <strong id="metric-integrity">0%</strong>
+            </div>
+            <div class="telemetry-row">
+              <span>Earth-orbit received</span>
+              <strong id="metric-earth">0 MW</strong>
+            </div>
+            <div class="telemetry-row">
+              <span>Usable output</span>
+              <strong id="metric-output">0 MW</strong>
+            </div>
+          </section>
+
+          <section class="objectives" aria-label="Mission objectives">
+            <h3>Mission Sequence</h3>
+            <ol id="objective-list"></ol>
+          </section>
+        </aside>
+      </section>
+
+      <section id="review-panel" class="review-panel hidden" aria-label="Efficiency review">
+        <div>
+          <p class="eyebrow">Efficiency Review</p>
+          <h2 id="review-title">Relay chain loss report</h2>
+        </div>
+        <div id="loss-list" class="loss-list"></div>
+      </section>
+    </main>
+
+    <noscript>This experience needs JavaScript enabled.</noscript>
+    <script src="game.js"></script>
+  </body>
+</html>
