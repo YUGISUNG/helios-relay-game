@@ -2,7 +2,15 @@
 
 An interactive browser game that teaches the **Helios Relay Network** concept: collect solar energy near Mercury, beam it by laser through a Venus-zone relay, receive it near Earth, convert it to microwave power, and deliver usable electricity through a ground rectenna.
 
-![Helios Relay game screenshot](assets/helios-relay-overview.png)
+## 📸 Screenshots
+
+| Mission overview | Relay alignment |
+| --- | --- |
+| ![Mission overview screenshot](assets/helios-relay-01-overview.png) | ![Relay alignment screenshot](assets/helios-relay-02-relay-alignment.png) |
+
+| Efficiency review | Mobile layout |
+| --- | --- |
+| ![Efficiency review screenshot](assets/helios-relay-03-efficiency-review.png) | ![Mobile layout screenshot](assets/helios-relay-04-mobile.png) |
 
 ## 🚀 What It Is
 
@@ -52,7 +60,10 @@ http://localhost:8000
 - `index.html` - app structure
 - `styles.css` - layout and UI styling
 - `game.js` - simulation state, interaction logic, and canvas rendering
-- `assets/helios-relay-overview.png` - README screenshot
+- `assets/helios-relay-01-overview.png` - opening mission screenshot
+- `assets/helios-relay-02-relay-alignment.png` - in-progress relay alignment screenshot
+- `assets/helios-relay-03-efficiency-review.png` - final efficiency review screenshot
+- `assets/helios-relay-04-mobile.png` - mobile layout screenshot
 - `LICENSE` - MIT license
 
 ## 🌍 Deployment
