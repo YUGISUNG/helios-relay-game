@@ -1,0 +1,6 @@
+# Narrated MP4 build: pip install -r presentation/requirements-video.txt
+Pillow>=10.0.0
+PyYAML>=6.0
+imageio-ffmpeg>=0.4.9
+pyttsx3>=2.90
+edge-tts>=6.1.0
