@@ -6,35 +6,19 @@ An interactive browser game that teaches the **Helios Relay Network** concept: c
 
 ### Mission Overview
 
-<img
-  src="https://github.com/YUGISUNG/helios-relay-game/blob/main/assets/helios-relay-01-overview.png?raw=true"
-  alt="Helios Relay mission overview screen"
-  width="100%"
->
+![Helios Relay mission overview screen](./assets/helios-relay-01-overview.png)
 
 ### Relay Alignment
 
-<img
-  src="https://github.com/YUGISUNG/helios-relay-game/blob/main/assets/helios-relay-02-relay-alignment.png?raw=true"
-  alt="Helios Relay alignment step screen"
-  width="100%"
->
+![Helios Relay alignment step screen](./assets/helios-relay-02-relay-alignment.png)
 
 ### Efficiency Review
 
-<img
-  src="https://github.com/YUGISUNG/helios-relay-game/blob/main/assets/helios-relay-03-efficiency-review.png?raw=true"
-  alt="Helios Relay final efficiency review screen"
-  width="100%"
->
+![Helios Relay final efficiency review screen](./assets/helios-relay-03-efficiency-review.png)
 
 ### Mobile Layout
 
-<img
-  src="https://github.com/YUGISUNG/helios-relay-game/blob/main/assets/helios-relay-04-mobile.png?raw=true"
-  alt="Helios Relay mobile layout screen"
-  width="420"
->
+![Helios Relay mobile layout screen](./assets/helios-relay-04-mobile.png)
 
 ## 🚀 What It Is
 
