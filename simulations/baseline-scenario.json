@@ -1,0 +1,28 @@
+{
+  "scenarioName": "Baseline Relay Chain",
+  "version": "0.1",
+  "description": "Conceptual baseline scenario for the Helios Relay Simulator investor proof demo.",
+  "simulationOnly": true,
+  "zones": ["Sun", "Mercury Zone", "Venus Zone", "Earth Orbit", "Ground Rectenna"],
+  "metrics": {
+    "solarCaptureMW": 1602,
+    "earthOrbitReceivedMW": 1137,
+    "usableOutputMW": 913,
+    "endToEndEfficiencyPercent": 51,
+    "beamIntegrityPercent": 91
+  },
+  "losses": {
+    "collectionGapMW": 198,
+    "thermalRejectionMW": 112,
+    "mercuryLaserMW": 134,
+    "relayPointingMW": 120,
+    "earthTransferMW": 99,
+    "microwaveConversionMW": 45,
+    "rectennaAndGridMW": 178
+  },
+  "notes": [
+    "Values are simplified conceptual simulation values.",
+    "This file is not intended for real-world engineering or hardware design.",
+    "The purpose is to support repeatable visual demonstration and documentation."
+  ]
+}

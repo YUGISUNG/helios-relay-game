@@ -1,0 +1,28 @@
+{
+  "scenarioName": "Relay Pointing Degradation Scenario",
+  "version": "0.1",
+  "description": "Conceptual scenario showing reduced delivered power due to relay pointing degradation.",
+  "simulationOnly": true,
+  "zones": ["Sun", "Mercury Zone", "Venus Zone", "Earth Orbit", "Ground Rectenna"],
+  "metrics": {
+    "solarCaptureMW": 1602,
+    "earthOrbitReceivedMW": 980,
+    "usableOutputMW": 742,
+    "endToEndEfficiencyPercent": 46,
+    "beamIntegrityPercent": 78
+  },
+  "losses": {
+    "collectionGapMW": 198,
+    "thermalRejectionMW": 112,
+    "mercuryLaserMW": 134,
+    "relayPointingMW": 260,
+    "earthTransferMW": 122,
+    "microwaveConversionMW": 57,
+    "rectennaAndGridMW": 177
+  },
+  "notes": [
+    "This is a fictional degraded-performance scenario.",
+    "The purpose is to demonstrate how the simulator may compare different relay-chain conditions.",
+    "This file must remain simulation-only and must not be used as real-world engineering guidance."
+  ]
+}

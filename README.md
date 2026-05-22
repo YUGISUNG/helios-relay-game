@@ -1,83 +1,102 @@
-# ☀️ Helios Relay: Power the Solar System
+# Helios Relay Simulator
 
-An interactive browser game that teaches the **Helios Relay Network** concept: collect solar energy near Mercury, beam it by laser through a Venus-zone relay, receive it near Earth, convert it to microwave power, and deliver usable electricity through a ground rectenna.
+## Overview
 
-## 📸 Screenshots
+Helios Relay Simulator is a browser-based conceptual simulation prototype for modeling space-based solar power relay networks, including solar collection, relay transfer, energy losses, orbital receiving, and ground delivery.
 
-### Mission Overview
+This repository contains **Helios Relay Simulator v0.1 - Investor Proof Demo**. The current demo turns a future-facing power relay concept into a visible, repeatable browser prototype that an investor, researcher, or collaborator can inspect without specialized tooling.
 
-![Helios Relay mission overview screen](./assets/helios-relay-01-overview.png)
+## Problem
 
-### Relay Alignment
+Space-based power relay concepts are difficult to evaluate from diagrams alone. A useful early prototype needs to show the system chain, reveal loss points, and make scenario assumptions explicit before any deeper research or optimization layer is built.
 
-![Helios Relay alignment step screen](./assets/helios-relay-02-relay-alignment.png)
+## Solution
 
-### Efficiency Review
+Helios provides a static visual simulator that walks through a relay network from solar capture to usable terrestrial electricity. The demo combines a guided mission sequence, live telemetry, an animated energy-flow view, and documented scenario files so the concept can be discussed as a simulation product rather than only as a browser game.
 
-![Helios Relay final efficiency review screen](./assets/helios-relay-03-efficiency-review.png)
+## Current Prototype
 
-### Mobile Layout
+The v0.1 prototype preserves the interactive Helios relay experience:
 
-![Helios Relay mobile layout screen](./assets/helios-relay-04-mobile.png)
+- A five-zone route from Sun to Ground Rectenna
+- A guided mission sequence for collector deployment, array angle, thermal margin, relay authorization, pointing, Earth routing, microwave conversion, rectenna activation, delivery, and efficiency review
+- An animated canvas view with relay beams, spacecraft, loss markers, telemetry, and a final loss report
+- Static-browser delivery through `index.html`, `styles.css`, and `game.js`
+- Simulation-only scenario data and investor-facing documentation for repeatable demos
 
-## 🚀 What It Is
+![Helios Relay Simulator mission overview](./assets/helios-relay-01-overview.png)
 
-**Helios Relay: Power the Solar System** is a lightweight educational strategy/simulation game. Players move through a 10-step mission and learn how a space-based solar energy relay might work, from solar collection to final grid delivery.
+![Helios Relay Simulator efficiency review](./assets/helios-relay-03-efficiency-review.png)
 
-## 🎮 Gameplay Flow
+## How the Simulation Works
 
-1. 🛰️ Deploy the Helios Collector near Mercury's orbital region.
-2. ☀️ Angle solar arrays toward the Sun.
-3. 🌡️ Check thermal margin.
-4. 🔴 Authorize laser transfer to Aphrodite Relay.
-5. 🎯 Confirm relay alignment.
-6. 🌌 Route energy to Gaia Earth Receiver.
-7. 📡 Convert laser power to microwave downlink.
-8. 🧲 Activate the ground rectenna.
-9. ⚡ Deliver usable electricity.
-10. 📊 Review energy losses and efficiency.
+1. The simulator establishes a solar collection source near Mercury's orbital region.
+2. The player aligns the collector and confirms a simplified thermal operating margin.
+3. The relay chain transfers energy toward a Venus-zone relay and checks pointing quality.
+4. An Earth-orbit receiver accepts routed power and prepares a downlink stage.
+5. A conceptual microwave conversion and rectenna stage turns the relay flow into ground-side electricity.
+6. The final review compares simplified stage losses against delivered output and end-to-end efficiency.
 
-## ✨ Features
+## Baseline Scenario
 
-- 🧭 Guided 10-step mission sequence
-- 🪐 Animated canvas visualization of the Sun, Mercury zone, Venus relay, Earth receiver, and ground rectenna
-- 🎛️ Interactive controls for solar angle, thermal margin, relay alignment, and microwave downlink mode
-- 📚 9th grade level explanations for each mission action
-- 📈 Live telemetry for captured power, beam integrity, received power, and usable output
-- 🔍 Final loss and efficiency review
-- 📱 Responsive layout for desktop and mobile screens
+The baseline investor demo is documented in [`simulations/baseline-scenario.json`](./simulations/baseline-scenario.json). It models a single conceptual relay chain across these zones:
 
-## 🖥️ Run Locally
+- Sun
+- Mercury Zone
+- Venus Zone
+- Earth Orbit
+- Ground Rectenna
 
-Open `index.html` directly in a browser.
+The failure comparison in [`simulations/failure-scenario.json`](./simulations/failure-scenario.json) shows how a degraded relay-pointing condition can reduce received and usable power inside a simulation-only scenario.
 
-For a local server:
+## Current Demo Metrics
+
+| Metric | Value |
+| --- | ---: |
+| Solar capture | 1,602 MW |
+| Earth-orbit received | 1,137 MW |
+| Usable output | 913 MW |
+| End-to-end efficiency | 51% |
+| Beam integrity | 91% |
+
+Current baseline loss categories:
+
+| Loss category | Loss |
+| --- | ---: |
+| Collection gap | 198 MW |
+| Thermal rejection | 112 MW |
+| Mercury laser | 134 MW |
+| Relay pointing | 120 MW |
+| Earth transfer | 99 MW |
+| Microwave conversion | 45 MW |
+| Rectenna/grid | 178 MW |
+
+## Safety Boundary
+
+Helios Relay Simulator is educational and conceptual. It is not real-world engineering guidance and does not provide deployment procedures, hardware construction instructions, or operational guidance for real power-beaming systems. See [`docs/safety-policy.md`](./docs/safety-policy.md) for the project boundary.
+
+## Roadmap
+
+The roadmap progresses from investor proof demo to scenario comparison, report generation, optimization, and research-prototype work. See [`docs/roadmap.md`](./docs/roadmap.md) for the current milestone framing.
+
+## Investor / Research Potential
+
+Helios is positioned around the simulation and optimization layer for future space-based power relay networks. The current browser prototype can support concept reviews, early scenario communication, research conversations, and evidence-driven iteration on what a more rigorous modeling product should expose next.
+
+## Local Setup
+
+The prototype is static. Open [`index.html`](./index.html) directly in a browser, or run a basic local static server from this folder:
 
 ```bash
 python -m http.server 8000
 ```
 
-Then open:
+Then visit:
 
 ```text
 http://localhost:8000
 ```
 
-## 🗂️ Project Files
+## License
 
-- `index.html` - app structure
-- `styles.css` - layout and UI styling
-- `game.js` - simulation state, interaction logic, and canvas rendering
-- `assets/helios-relay-01-overview.png` - opening mission screenshot
-- `assets/helios-relay-02-relay-alignment.png` - in-progress relay alignment screenshot
-- `assets/helios-relay-03-efficiency-review.png` - final efficiency review screenshot
-- `assets/helios-relay-04-mobile.png` - mobile layout screenshot
-- `LICENSE` - MIT license
-
-## 🌍 Deployment
-
-This is a static site, so it can be hosted with GitHub Pages, Netlify, Vercel, Cloudflare Pages, or any basic static file host.
-
-## 📜 License
-
-MIT License. See `LICENSE` for details.
+MIT License. See [`LICENSE`](./LICENSE).
