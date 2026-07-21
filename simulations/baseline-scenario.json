@@ -6,11 +6,20 @@
   "zones": ["Sun", "Mercury Zone", "Venus Zone", "Earth Orbit", "Ground Rectenna"],
   "solarCaptureMW": 1800,
   "beamAssumptions": {
-    "wavelengthNm": 1064,
-    "relayHopDistanceAU": 0.4,
-    "transmitApertureM": 10,
-    "receiveApertureM": 10,
-    "note": "Models the Mercury-zone-to-Venus-zone laser relay hop as a fixed 0.4 AU diffraction-limited link. Real Mercury-Venus separation varies roughly 0.3-1.1 AU with orbital phase; a fixed hop distance is a simplification, not a validated orbital-mechanics model. 10 m apertures are large-but-plausible near-term space optics (compare JWST's 6.5 m primary mirror, the largest ever flown). The Venus-to-Earth hop does not yet apply this same diffraction model -- see the earthTransfer stage note."
+    "mercuryToVenusHop": {
+      "wavelengthNm": 1064,
+      "distanceAU": 0.4,
+      "transmitApertureM": 10,
+      "receiveApertureM": 10,
+      "note": "Models the Mercury-zone-to-Venus-zone laser relay hop as a fixed 0.4 AU diffraction-limited link. Real Mercury-Venus separation varies roughly 0.3-1.1 AU with orbital phase; a fixed hop distance is a simplification, not a validated orbital-mechanics model. 10 m apertures are large-but-plausible near-term space optics (compare JWST's 6.5 m primary mirror, the largest ever flown)."
+    },
+    "venusToEarthHop": {
+      "wavelengthNm": 1064,
+      "distanceAU": 0.6,
+      "transmitApertureM": 10,
+      "receiveApertureM": 10,
+      "note": "Models the Venus-zone-to-Earth-orbit laser relay hop as a fixed 0.6 AU diffraction-limited link, using the same near-term aperture and wavelength assumptions as the Mercury-to-Venus hop. Real Venus-Earth separation varies roughly 0.28-1.72 AU with orbital phase."
+    }
   },
   "stages": [
     {
@@ -39,8 +48,9 @@
     },
     {
       "id": "beamDivergence",
-      "label": "Beam divergence (interplanetary hop)",
+      "label": "Beam divergence (Mercury→Venus hop)",
       "kind": "diffraction",
+      "hop": "mercuryToVenusHop",
       "basis": "grounded",
       "note": "Diffraction-limited spreading, Rayleigh criterion θ = 1.22λ/D. At 0.4 AU with 10 m transmit/receive apertures and 1064 nm light, the beam spot is roughly 15 km wide on arrival -- a 10 m receiver captures on the order of 0.00004% of the transmitted power. This single stage loses more power than every other stage in this table combined, which is exactly why Caltech SSPP, JAXA, and ESA Solaris beam power from Earth orbit to the ground (hundreds to ~36,000 km) using microwave phased arrays rather than an interplanetary optical relay: at that range and frequency, the beam footprint stays on the ground instead of spreading kilometers past the receiver."
     },
@@ -54,11 +64,11 @@
     },
     {
       "id": "earthTransfer",
-      "label": "Earth transfer",
-      "kind": "fixedFraction",
-      "lossFraction": 0.08,
-      "basis": "illustrative",
-      "note": "Placeholder for the Venus-to-Earth hop (8%). Does not yet apply the diffraction model used for the Mercury-to-Venus hop -- flagged as unhardened follow-up work, not a validated figure."
+      "label": "Beam divergence (Venus→Earth hop)",
+      "kind": "diffraction",
+      "hop": "venusToEarthHop",
+      "basis": "grounded",
+      "note": "Same diffraction physics as the Mercury-to-Venus hop, applied to the longer 0.6 AU Venus-to-Earth leg. At that distance the same 10 m apertures capture on the order of 0.00002% of the transmitted power -- a second, independent near-total loss stage. Combined with the Mercury-to-Venus hop, a two-hop interplanetary optical relay at these near-term aperture sizes does not deliver a measurable fraction of the original captured power; see docs/technical-concept.md."
     },
     {
       "id": "microwaveConversion",
@@ -96,15 +106,15 @@
     "capturedMW": 1584,
     "thermaledMW": 1473.12,
     "mercuryLaserOutputMW": 1340.54,
-    "postDivergenceW": 555.2,
-    "postRelayPointingW": 521.9,
-    "postEarthTransferW": 480.2,
-    "postMicrowaveConversionW": 461.0,
-    "postRectennaW": 410.3,
-    "deliveredW": 385.7,
-    "endToEndEfficiencyPercent": 0.0000214,
+    "postMercuryVenusDivergenceW": 555.0,
+    "postRelayPointingW": 521.7,
+    "postVenusEarthDivergenceUW": 96.1,
+    "postMicrowaveConversionUW": 92.3,
+    "postRectennaUW": 82.1,
+    "deliveredUW": 77.2,
+    "endToEndEfficiencyPercent": 4.29e-12,
     "beamIntegrityPercent": 0.0000389,
-    "note": "Computed by hand from the stages and controlAssumptions above, using the same formulas game.js runs live. Expressed in watts past the beamDivergence stage because megawatt figures round to zero."
+    "note": "Computed by hand from the stages and controlAssumptions above, using the same formulas game.js runs live. Units switch from MW to W to microwatts (UW = µW) across the table because two independent interplanetary diffraction stages compound -- this is the headline Phase 1 finding, not a display bug: a two-hop optical relay at near-term aperture sizes does not deliver a measurable fraction of the captured power."
   },
   "notes": [
     "Values are simplified conceptual simulation values except where a stage is explicitly marked basis: grounded.",

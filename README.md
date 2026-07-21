@@ -56,11 +56,11 @@ The simulator loads its loss model directly from [`simulations/baseline-scenario
 | Metric | Value |
 | --- | ---: |
 | Solar capture | 1,800 MW |
-| Delivered output | ~386 W |
-| End-to-end efficiency | ~0.0000214% |
+| Delivered output | ~77 µW |
+| End-to-end efficiency | ~4×10⁻¹²% |
 | Beam integrity | ~0.0000389% |
 
-That is not a typo. Hardening the loss model for Phase 1 added an explicit **beam divergence** stage (diffraction-limited spreading over the Mercury-to-Venus interplanetary hop) computed from real optics physics rather than a flat placeholder percentage. At interplanetary range, that single stage loses more power than every other stage in the chain combined — see [`docs/technical-concept.md`](./docs/technical-concept.md) for the derivation and why every real space power-beaming program (Caltech SSPP, JAXA, ESA Solaris) instead beams from Earth orbit to the ground.
+That is not a typo. Hardening the loss model for Phase 1 added two explicit **beam divergence** stages (diffraction-limited spreading over the Mercury-to-Venus and Venus-to-Earth interplanetary hops) computed from real optics physics rather than flat placeholder percentages. Each hop independently loses on the order of 99.99996% of what enters it, and the two compound — the relay chain delivers a literally unmeasurable fraction of the original captured power. This is the headline Phase 1 finding: a two-hop interplanetary optical relay at near-term aperture sizes does not close, full stop, not a rounding error to tune away. See [`docs/technical-concept.md`](./docs/technical-concept.md) for the derivation and why every real space power-beaming program (Caltech SSPP, JAXA, ESA Solaris) instead beams from Earth orbit to the ground.
 
 Current baseline loss categories, each tagged `grounded` (derived from physics) or `illustrative` (placeholder, not yet derived from a cited design):
 
@@ -69,9 +69,9 @@ Current baseline loss categories, each tagged `grounded` (derived from physics) 
 | Collection gap | illustrative |
 | Thermal rejection | illustrative |
 | Mercury laser conversion | illustrative |
-| Beam divergence (interplanetary hop) | **grounded** |
+| Beam divergence (Mercury→Venus hop) | **grounded** |
 | Relay pointing | illustrative |
-| Earth transfer | illustrative |
+| Beam divergence (Venus→Earth hop) | **grounded** |
 | Microwave conversion | illustrative |
 | Rectenna | illustrative |
 | Grid handoff | illustrative |

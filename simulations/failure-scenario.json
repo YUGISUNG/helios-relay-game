@@ -6,11 +6,20 @@
   "zones": ["Sun", "Mercury Zone", "Venus Zone", "Earth Orbit", "Ground Rectenna"],
   "solarCaptureMW": 1800,
   "beamAssumptions": {
-    "wavelengthNm": 1064,
-    "relayHopDistanceAU": 0.4,
-    "transmitApertureM": 10,
-    "receiveApertureM": 10,
-    "note": "Same physical assumptions as baseline-scenario.json -- this scenario only changes relay pointing, not the interplanetary link geometry."
+    "mercuryToVenusHop": {
+      "wavelengthNm": 1064,
+      "distanceAU": 0.4,
+      "transmitApertureM": 10,
+      "receiveApertureM": 10,
+      "note": "Same as baseline-scenario.json -- this scenario only changes relay pointing, not the interplanetary link geometry."
+    },
+    "venusToEarthHop": {
+      "wavelengthNm": 1064,
+      "distanceAU": 0.6,
+      "transmitApertureM": 10,
+      "receiveApertureM": 10,
+      "note": "Same as baseline-scenario.json -- this scenario only changes relay pointing, not the interplanetary link geometry."
+    }
   },
   "stages": [
     {
@@ -39,8 +48,9 @@
     },
     {
       "id": "beamDivergence",
-      "label": "Beam divergence (interplanetary hop)",
+      "label": "Beam divergence (Mercury→Venus hop)",
       "kind": "diffraction",
+      "hop": "mercuryToVenusHop",
       "basis": "grounded",
       "note": "Diffraction-limited spreading, Rayleigh criterion θ = 1.22λ/D. At 0.4 AU with 10 m transmit/receive apertures and 1064 nm light, the beam spot is roughly 15 km wide on arrival -- a 10 m receiver captures on the order of 0.00004% of the transmitted power. This single stage loses more power than every other stage in this table combined, which is exactly why Caltech SSPP, JAXA, and ESA Solaris beam power from Earth orbit to the ground (hundreds to ~36,000 km) using microwave phased arrays rather than an interplanetary optical relay: at that range and frequency, the beam footprint stays on the ground instead of spreading kilometers past the receiver."
     },
@@ -54,11 +64,11 @@
     },
     {
       "id": "earthTransfer",
-      "label": "Earth transfer",
-      "kind": "fixedFraction",
-      "lossFraction": 0.08,
-      "basis": "illustrative",
-      "note": "Placeholder for the Venus-to-Earth hop (8%). Does not yet apply the diffraction model used for the Mercury-to-Venus hop -- flagged as unhardened follow-up work, not a validated figure."
+      "label": "Beam divergence (Venus→Earth hop)",
+      "kind": "diffraction",
+      "hop": "venusToEarthHop",
+      "basis": "grounded",
+      "note": "Same diffraction physics as the Mercury-to-Venus hop, applied to the longer 0.6 AU Venus-to-Earth leg. At that distance the same 10 m apertures capture on the order of 0.00002% of the transmitted power -- a second, independent near-total loss stage. Combined with the Mercury-to-Venus hop, a two-hop interplanetary optical relay at these near-term aperture sizes does not deliver a measurable fraction of the original captured power; see docs/technical-concept.md."
     },
     {
       "id": "microwaveConversion",
@@ -96,15 +106,15 @@
     "capturedMW": 1584,
     "thermaledMW": 1473.12,
     "mercuryLaserOutputMW": 1340.54,
-    "postDivergenceW": 555.2,
-    "postRelayPointingW": 388.7,
-    "postEarthTransferW": 357.6,
-    "postMicrowaveConversionW": 343.3,
-    "postRectennaW": 305.5,
-    "deliveredW": 287.2,
-    "endToEndEfficiencyPercent": 0.0000160,
+    "postMercuryVenusDivergenceW": 555.0,
+    "postRelayPointingW": 388.5,
+    "postVenusEarthDivergenceUW": 71.5,
+    "postMicrowaveConversionUW": 68.6,
+    "postRectennaUW": 61.1,
+    "deliveredUW": 57.4,
+    "endToEndEfficiencyPercent": 3.19e-12,
     "beamIntegrityPercent": 0.0000290,
-    "note": "Computed by hand from the stages above with relayAlignmentAccuracyPercent = 70. Expressed in watts past the beamDivergence stage because megawatt figures round to zero."
+    "note": "Computed by hand from the stages above with relayAlignmentAccuracyPercent = 70. Units switch from MW to W to microwatts (UW = µW) across the table because two independent interplanetary diffraction stages compound."
   },
   "notes": [
     "This is a fictional degraded-performance scenario, not a prediction.",

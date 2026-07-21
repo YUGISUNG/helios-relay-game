@@ -436,14 +436,14 @@ function computeMetrics() {
   const captured = done("deploy") ? BASE_SOLAR_MW * (done("angle") ? arrayScore() / 100 : 0.22) : 0;
   const thermaled = done("thermal") ? captured * (thermalScore() / 100) : 0;
   const laserOne = done("laser") ? thermaled * fixedRetainedFraction("mercuryLaser") : 0;
-  const diverged = done("laser") ? laserOne * beamDivergenceRetainedFraction() : 0;
+  const diverged = done("laser") ? laserOne * beamDivergenceRetainedFraction("mercuryToVenusHop") : 0;
   const relay = done("align") ? diverged * (alignmentScore() / 100) : 0;
-  const earth = done("route") ? relay * fixedRetainedFraction("earthTransfer") : 0;
+  const earth = done("route") ? relay * beamDivergenceRetainedFraction("venusToEarthHop") : 0;
   const microwave = done("convert") ? earth * frequencyEfficiency() : 0;
   const rectenna = done("rectenna") ? microwave * fixedRetainedFraction("rectenna") : 0;
   const delivered = done("deliver") ? rectenna * fixedRetainedFraction("gridHandoff") : 0;
   const integrity = done("laser")
-    ? beamDivergenceRetainedFraction() * (done("align") ? alignmentScore() / 100 : 1) * 100
+    ? beamDivergenceRetainedFraction("mercuryToVenusHop") * (done("align") ? alignmentScore() / 100 : 1) * 100
     : 0;
   const efficiency = delivered ? (delivered / BASE_SOLAR_MW) * 100 : 0;
 
@@ -505,10 +505,10 @@ function fixedRetainedFraction(id) {
   return 1 - stage(id).lossFraction;
 }
 
-function beamDivergenceRetainedFraction() {
-  const a = CONFIG.beamAssumptions;
+function beamDivergenceRetainedFraction(hopKey) {
+  const a = CONFIG.beamAssumptions[hopKey];
   const wavelengthM = a.wavelengthNm * 1e-9;
-  const distanceM = a.relayHopDistanceAU * AU_METERS;
+  const distanceM = a.distanceAU * AU_METERS;
   const spotDiameterM = (2.44 * wavelengthM * distanceM) / a.transmitApertureM;
   return Math.min(1, Math.pow(a.receiveApertureM / spotDiameterM, 2));
 }
@@ -1050,13 +1050,13 @@ function drawBeams(time) {
 function drawLossMarkers() {
   if (state.completed.has("laser")) {
     drawLossMarker(420, 322, "mercury laser", `${formatPercent((1 - fixedRetainedFraction("mercuryLaser")) * 100)} loss`, "#ff6f7d");
-    drawLossMarker(482, 380, "beam divergence", `${formatPercent((1 - beamDivergenceRetainedFraction()) * 100)} loss`, "#ff3b30");
+    drawLossMarker(482, 380, "beam divergence", `${formatPercent((1 - beamDivergenceRetainedFraction("mercuryToVenusHop")) * 100)} loss`, "#ff3b30");
   }
   if (state.completed.has("align")) {
     drawLossMarker(626, 292, "relay pointing", `${Math.max(0, 100 - alignmentScore())}% miss`, "#ffb44c");
   }
   if (state.completed.has("route")) {
-    drawLossMarker(786, 304, "earth transfer", `${formatPercent((1 - fixedRetainedFraction("earthTransfer")) * 100)} loss`, "#ffb44c");
+    drawLossMarker(786, 304, "beam divergence", `${formatPercent((1 - beamDivergenceRetainedFraction("venusToEarthHop")) * 100)} loss`, "#ff3b30");
   }
   if (state.completed.has("convert")) {
     drawLossMarker(996, 454, "conversion", `${formatPercent((1 - frequencyEfficiency()) * 100)} loss`, "#5fd4ff");
@@ -1246,8 +1246,20 @@ function formatPower(valueMw) {
   if (watts >= 1) {
     return `${watts.toFixed(1)} W`;
   }
+  const milliwatts = watts * 1000;
+  if (milliwatts >= 1) {
+    return `${milliwatts.toFixed(1)} mW`;
+  }
+  const microwatts = milliwatts * 1000;
+  if (microwatts >= 1) {
+    return `${microwatts.toFixed(1)} µW`;
+  }
+  const nanowatts = microwatts * 1000;
+  if (nanowatts >= 1) {
+    return `${nanowatts.toFixed(1)} nW`;
+  }
   if (watts > 0) {
-    return `${watts.toFixed(3)} W`;
+    return `${watts.toExponential(2)} W`;
   }
   return "0 W";
 }
@@ -1262,7 +1274,10 @@ function formatPercent(value) {
   if (value >= 0.01) {
     return `${value.toFixed(2)}%`;
   }
-  return `${value.toFixed(6)}%`;
+  if (value >= 0.000001) {
+    return `${value.toFixed(6)}%`;
+  }
+  return `${value.toExponential(2)}%`;
 }
 
 function formatMargin(value) {
