@@ -51,25 +51,30 @@ The failure comparison in [`simulations/failure-scenario.json`](./simulations/fa
 
 ## Current Demo Metrics
 
+The simulator loads its loss model directly from [`simulations/baseline-scenario.json`](./simulations/baseline-scenario.json) at runtime, so the numbers below can never silently drift from what the live demo computes. A worked example at the demo's minimum control thresholds:
+
 | Metric | Value |
 | --- | ---: |
-| Solar capture | 1,602 MW |
-| Earth-orbit received | 1,137 MW |
-| Usable output | 913 MW |
-| End-to-end efficiency | 51% |
-| Beam integrity | 91% |
+| Solar capture | 1,800 MW |
+| Delivered output | ~386 W |
+| End-to-end efficiency | ~0.0000214% |
+| Beam integrity | ~0.0000389% |
 
-Current baseline loss categories:
+That is not a typo. Hardening the loss model for Phase 1 added an explicit **beam divergence** stage (diffraction-limited spreading over the Mercury-to-Venus interplanetary hop) computed from real optics physics rather than a flat placeholder percentage. At interplanetary range, that single stage loses more power than every other stage in the chain combined — see [`docs/technical-concept.md`](./docs/technical-concept.md) for the derivation and why every real space power-beaming program (Caltech SSPP, JAXA, ESA Solaris) instead beams from Earth orbit to the ground.
 
-| Loss category | Loss |
-| --- | ---: |
-| Collection gap | 198 MW |
-| Thermal rejection | 112 MW |
-| Mercury laser | 134 MW |
-| Relay pointing | 120 MW |
-| Earth transfer | 99 MW |
-| Microwave conversion | 45 MW |
-| Rectenna/grid | 178 MW |
+Current baseline loss categories, each tagged `grounded` (derived from physics) or `illustrative` (placeholder, not yet derived from a cited design):
+
+| Loss category | Basis |
+| --- | --- |
+| Collection gap | illustrative |
+| Thermal rejection | illustrative |
+| Mercury laser conversion | illustrative |
+| Beam divergence (interplanetary hop) | **grounded** |
+| Relay pointing | illustrative |
+| Earth transfer | illustrative |
+| Microwave conversion | illustrative |
+| Rectenna | illustrative |
+| Grid handoff | illustrative |
 
 ## Safety Boundary
 
@@ -85,7 +90,7 @@ Helios is positioned around the simulation and optimization layer for future spa
 
 ## Local Setup
 
-The prototype is static. Open [`index.html`](./index.html) directly in a browser, or run a basic local static server from this folder:
+The prototype loads its scenario configuration via `fetch`, so it must be served over HTTP rather than opened directly as a `file://` URL (browsers block local-file fetches). Run a basic local static server from this folder:
 
 ```bash
 python -m http.server 8000

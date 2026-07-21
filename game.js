@@ -18,6 +18,7 @@ const els = {
   routeList: document.querySelector("#route-list"),
   reviewPanel: document.querySelector("#review-panel"),
   reviewTitle: document.querySelector("#review-title"),
+  reviewCallout: document.querySelector("#review-callout"),
   lossList: document.querySelector("#loss-list"),
   metricCaptured: document.querySelector("#metric-captured"),
   metricIntegrity: document.querySelector("#metric-integrity"),
@@ -25,7 +26,9 @@ const els = {
   metricOutput: document.querySelector("#metric-output")
 };
 
-const BASE_SOLAR_MW = 1800;
+const AU_METERS = 1.495978707e11;
+let BASE_SOLAR_MW = 1800;
+let CONFIG = null;
 const ROUTE_TO_ZONE = {
   sun: 0,
   deploy: 1,
@@ -154,7 +157,19 @@ const state = {
   reviewOpen: false
 };
 
-function init() {
+async function loadConfig() {
+  const response = await fetch("simulations/baseline-scenario.json");
+  if (!response.ok) {
+    throw new Error(`Failed to load scenario config: ${response.status}`);
+  }
+  const scenario = await response.json();
+  return { ...scenario, stages: new Map(scenario.stages.map((stage) => [stage.id, stage])) };
+}
+
+async function init() {
+  CONFIG = await loadConfig();
+  BASE_SOLAR_MW = CONFIG.solarCaptureMW;
+
   state.stars = Array.from({ length: 140 }, () => ({
     x: Math.random() * canvas.width,
     y: Math.random() * canvas.height,
@@ -282,7 +297,7 @@ function renderControls(step) {
       </div>
       <div class="readout">
         <div class="readout-line"><span>Array yield</span><strong>${arrayScore()}%</strong></div>
-        <div class="readout-line"><span>Collector potential</span><strong>${formatMw(BASE_SOLAR_MW * arrayScore() / 100)}</strong></div>
+        <div class="readout-line"><span>Collector potential</span><strong>${formatPower(BASE_SOLAR_MW * arrayScore() / 100)}</strong></div>
       </div>`;
     document.querySelector("#array-angle").addEventListener("input", (event) => {
       state.controls.angle = Number(event.target.value);
@@ -380,13 +395,13 @@ function renderRoute() {
 
 function renderMetrics() {
   const m = state.metrics;
-  els.hudEfficiency.textContent = `${Math.round(m.efficiency)}%`;
-  els.hudDelivered.textContent = formatMw(m.delivered);
+  els.hudEfficiency.textContent = formatPercent(m.efficiency);
+  els.hudDelivered.textContent = formatPower(m.delivered);
   els.hudThermal.textContent = state.completed.has("thermal") || steps[state.step].id === "thermal" ? formatMargin(thermalMargin()) : "--";
-  els.metricCaptured.textContent = formatMw(m.captured);
-  els.metricIntegrity.textContent = `${Math.round(m.integrity)}%`;
-  els.metricEarth.textContent = formatMw(m.earth);
-  els.metricOutput.textContent = formatMw(m.delivered);
+  els.metricCaptured.textContent = formatPower(m.captured);
+  els.metricIntegrity.textContent = formatPercent(m.integrity);
+  els.metricEarth.textContent = formatPower(m.earth);
+  els.metricOutput.textContent = formatPower(m.delivered);
 }
 
 function renderReview() {
@@ -397,16 +412,21 @@ function renderReview() {
 
   els.reviewPanel.classList.remove("hidden");
   const m = state.metrics;
-  els.reviewTitle.textContent = `${formatMw(m.delivered)} delivered at ${Math.round(m.efficiency)}% end-to-end efficiency`;
+  els.reviewTitle.textContent = `${formatPower(m.delivered)} delivered at ${formatPercent(m.efficiency)} end-to-end efficiency`;
   const rows = lossRows();
   const maxLoss = Math.max(...rows.map((row) => row.loss), 1);
+  const dominant = rows.reduce((a, b) => (b.loss > a.loss ? b : a), rows[0]);
+  els.reviewCallout.textContent = `${dominant.label} accounts for the overwhelming majority of total loss (${formatPower(dominant.loss)} of ${formatPower(BASE_SOLAR_MW)} captured potential). See docs/technical-concept.md for the derivation.`;
   els.lossList.innerHTML = rows.map((row) => {
     const pct = Math.round((row.loss / maxLoss) * 100);
     return `
       <div class="loss-row">
-        <span>${row.label}</span>
-        <div class="loss-bar"><div class="loss-fill" style="width: ${pct}%"></div></div>
-        <strong>${formatMw(row.loss)}</strong>
+        <div class="loss-row-main">
+          <span class="loss-label">${row.label}<span class="basis-tag basis-${row.basis}">${row.basis}</span></span>
+          <div class="loss-bar"><div class="loss-fill" style="width: ${pct}%"></div></div>
+          <strong>${formatPower(row.loss)}</strong>
+        </div>
+        <p class="loss-note">${row.note}</p>
       </div>`;
   }).join("");
 }
@@ -415,19 +435,23 @@ function computeMetrics() {
   const done = (id) => state.completed.has(id);
   const captured = done("deploy") ? BASE_SOLAR_MW * (done("angle") ? arrayScore() / 100 : 0.22) : 0;
   const thermaled = done("thermal") ? captured * (thermalScore() / 100) : 0;
-  const laserOne = done("laser") ? thermaled * 0.91 : 0;
-  const relay = done("align") ? laserOne * (alignmentScore() / 100) * 0.97 : 0;
-  const earth = done("route") ? relay * 0.92 : 0;
+  const laserOne = done("laser") ? thermaled * fixedRetainedFraction("mercuryLaser") : 0;
+  const diverged = done("laser") ? laserOne * beamDivergenceRetainedFraction() : 0;
+  const relay = done("align") ? diverged * (alignmentScore() / 100) : 0;
+  const earth = done("route") ? relay * fixedRetainedFraction("earthTransfer") : 0;
   const microwave = done("convert") ? earth * frequencyEfficiency() : 0;
-  const rectenna = done("rectenna") ? microwave * 0.89 : 0;
-  const delivered = done("deliver") ? rectenna * 0.94 : 0;
-  const integrity = done("laser") ? Math.max(0, (laserOne / Math.max(thermaled, 1)) * 100) : 0;
+  const rectenna = done("rectenna") ? microwave * fixedRetainedFraction("rectenna") : 0;
+  const delivered = done("deliver") ? rectenna * fixedRetainedFraction("gridHandoff") : 0;
+  const integrity = done("laser")
+    ? beamDivergenceRetainedFraction() * (done("align") ? alignmentScore() / 100 : 1) * 100
+    : 0;
   const efficiency = delivered ? (delivered / BASE_SOLAR_MW) * 100 : 0;
 
   state.metrics = {
     captured,
     thermaled,
     laserOne,
+    diverged,
     relay,
     earth,
     microwave,
@@ -440,15 +464,21 @@ function computeMetrics() {
 
 function lossRows() {
   const m = state.metrics;
-  return [
-    { label: "Collection gap", loss: Math.max(0, BASE_SOLAR_MW - m.captured) },
-    { label: "Thermal rejection", loss: Math.max(0, m.captured - m.thermaled) },
-    { label: "Mercury laser", loss: Math.max(0, m.thermaled - m.laserOne) },
-    { label: "Relay pointing", loss: Math.max(0, m.laserOne - m.relay) },
-    { label: "Earth transfer", loss: Math.max(0, m.relay - m.earth) },
-    { label: "Microwave conversion", loss: Math.max(0, m.earth - m.microwave) },
-    { label: "Rectenna and grid", loss: Math.max(0, m.microwave - m.delivered) }
+  const rows = [
+    ["collectionGap", Math.max(0, BASE_SOLAR_MW - m.captured)],
+    ["thermalRejection", Math.max(0, m.captured - m.thermaled)],
+    ["mercuryLaser", Math.max(0, m.thermaled - m.laserOne)],
+    ["beamDivergence", Math.max(0, m.laserOne - m.diverged)],
+    ["relayPointing", Math.max(0, m.diverged - m.relay)],
+    ["earthTransfer", Math.max(0, m.relay - m.earth)],
+    ["microwaveConversion", Math.max(0, m.earth - m.microwave)],
+    ["rectenna", Math.max(0, m.microwave - m.rectenna)],
+    ["gridHandoff", Math.max(0, m.rectenna - m.delivered)]
   ];
+  return rows.map(([id, loss]) => {
+    const meta = stage(id);
+    return { label: meta.label, loss, basis: meta.basis, note: meta.note };
+  });
 }
 
 function arrayScore() {
@@ -465,6 +495,22 @@ function thermalScore() {
 
 function alignmentScore() {
   return clamp(Math.round(100 - Math.abs(state.controls.alignment) * 5.8), 30, 100);
+}
+
+function stage(id) {
+  return CONFIG.stages.get(id);
+}
+
+function fixedRetainedFraction(id) {
+  return 1 - stage(id).lossFraction;
+}
+
+function beamDivergenceRetainedFraction() {
+  const a = CONFIG.beamAssumptions;
+  const wavelengthM = a.wavelengthNm * 1e-9;
+  const distanceM = a.relayHopDistanceAU * AU_METERS;
+  const spotDiameterM = (2.44 * wavelengthM * distanceM) / a.transmitApertureM;
+  return Math.min(1, Math.pow(a.receiveApertureM / spotDiameterM, 2));
 }
 
 function frequencyEfficiency() {
@@ -1003,19 +1049,20 @@ function drawBeams(time) {
 
 function drawLossMarkers() {
   if (state.completed.has("laser")) {
-    drawLossMarker(482, 322, "laser spread", "9% loss", "#ff6f7d");
+    drawLossMarker(420, 322, "mercury laser", `${formatPercent((1 - fixedRetainedFraction("mercuryLaser")) * 100)} loss`, "#ff6f7d");
+    drawLossMarker(482, 380, "beam divergence", `${formatPercent((1 - beamDivergenceRetainedFraction()) * 100)} loss`, "#ff3b30");
   }
   if (state.completed.has("align")) {
     drawLossMarker(626, 292, "relay pointing", `${Math.max(0, 100 - alignmentScore())}% miss`, "#ffb44c");
   }
   if (state.completed.has("route")) {
-    drawLossMarker(786, 304, "deep-space path", "8% loss", "#ffb44c");
+    drawLossMarker(786, 304, "earth transfer", `${formatPercent((1 - fixedRetainedFraction("earthTransfer")) * 100)} loss`, "#ffb44c");
   }
   if (state.completed.has("convert")) {
-    drawLossMarker(996, 454, "conversion", `${Math.round((1 - frequencyEfficiency()) * 100)}% loss`, "#5fd4ff");
+    drawLossMarker(996, 454, "conversion", `${formatPercent((1 - frequencyEfficiency()) * 100)} loss`, "#5fd4ff");
   }
   if (state.completed.has("rectenna")) {
-    drawLossMarker(1098, 520, "rectenna", "11% loss", "#66e0a3");
+    drawLossMarker(1098, 520, "rectenna", `${formatPercent((1 - fixedRetainedFraction("rectenna")) * 100)} loss`, "#66e0a3");
   }
 }
 
@@ -1185,11 +1232,37 @@ function drawCurrentFocus(time) {
   ctx.restore();
 }
 
-function formatMw(value) {
-  if (value < 10) {
-    return `${Math.round(value)} MW`;
+function formatPower(valueMw) {
+  if (valueMw >= 10) {
+    return `${Math.round(valueMw).toLocaleString()} MW`;
   }
-  return `${Math.round(value).toLocaleString()} MW`;
+  if (valueMw >= 1) {
+    return `${valueMw.toFixed(1)} MW`;
+  }
+  const watts = valueMw * 1e6;
+  if (watts >= 1000) {
+    return `${(watts / 1000).toFixed(1)} kW`;
+  }
+  if (watts >= 1) {
+    return `${watts.toFixed(1)} W`;
+  }
+  if (watts > 0) {
+    return `${watts.toFixed(3)} W`;
+  }
+  return "0 W";
+}
+
+function formatPercent(value) {
+  if (value <= 0) {
+    return "0%";
+  }
+  if (value >= 1) {
+    return `${Math.round(value)}%`;
+  }
+  if (value >= 0.01) {
+    return `${value.toFixed(2)}%`;
+  }
+  return `${value.toFixed(6)}%`;
 }
 
 function formatMargin(value) {
@@ -1219,4 +1292,10 @@ function roundRect(x, y, width, height, radius) {
   ctx.closePath();
 }
 
-init();
+init().catch((error) => {
+  console.error("Helios failed to load scenario configuration.", error);
+  const message = document.createElement("p");
+  message.style.cssText = "color:#ff6f7d;padding:24px;font-weight:700;";
+  message.textContent = "Could not load simulations/baseline-scenario.json. Serve this folder over HTTP (e.g. `python -m http.server 8000`) rather than opening index.html directly.";
+  document.body.prepend(message);
+});

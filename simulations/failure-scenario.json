@@ -1,28 +1,114 @@
 {
   "scenarioName": "Relay Pointing Degradation Scenario",
-  "version": "0.1",
-  "description": "Conceptual scenario showing reduced delivered power due to relay pointing degradation.",
+  "version": "0.2",
+  "description": "Comparison document only -- game.js loads baseline-scenario.json as its live configuration. This file shows the same loss model with a degraded relay-alignment control value, for side-by-side reading. Scenario file switching in the live demo is v0.2 roadmap work, not yet implemented.",
   "simulationOnly": true,
   "zones": ["Sun", "Mercury Zone", "Venus Zone", "Earth Orbit", "Ground Rectenna"],
-  "metrics": {
-    "solarCaptureMW": 1602,
-    "earthOrbitReceivedMW": 980,
-    "usableOutputMW": 742,
-    "endToEndEfficiencyPercent": 46,
-    "beamIntegrityPercent": 78
+  "solarCaptureMW": 1800,
+  "beamAssumptions": {
+    "wavelengthNm": 1064,
+    "relayHopDistanceAU": 0.4,
+    "transmitApertureM": 10,
+    "receiveApertureM": 10,
+    "note": "Same physical assumptions as baseline-scenario.json -- this scenario only changes relay pointing, not the interplanetary link geometry."
   },
-  "losses": {
-    "collectionGapMW": 198,
-    "thermalRejectionMW": 112,
-    "mercuryLaserMW": 134,
-    "relayPointingMW": 260,
-    "earthTransferMW": 122,
-    "microwaveConversionMW": 57,
-    "rectennaAndGridMW": 177
+  "stages": [
+    {
+      "id": "collectionGap",
+      "label": "Collection gap",
+      "kind": "controlFormula",
+      "control": "angle",
+      "basis": "illustrative",
+      "note": "Driven by the solar-array-angle control in the live demo. Represents off-pointing collection loss; not derived from a specific collector optical design."
+    },
+    {
+      "id": "thermalRejection",
+      "label": "Thermal rejection",
+      "kind": "controlFormula",
+      "control": "thermal",
+      "basis": "illustrative",
+      "note": "Driven by the radiator-extension control in the live demo. Placeholder for waste-heat rejection loss; not derived from a radiator area or thermal-system model."
+    },
+    {
+      "id": "mercuryLaser",
+      "label": "Mercury laser conversion",
+      "kind": "fixedFraction",
+      "lossFraction": 0.09,
+      "basis": "illustrative",
+      "note": "Placeholder photonic conversion loss (9%). Real photovoltaic-to-laser conversion stages are typically 40-60% efficient depending on design; this figure is illustrative pacing, not derived from a cited device."
+    },
+    {
+      "id": "beamDivergence",
+      "label": "Beam divergence (interplanetary hop)",
+      "kind": "diffraction",
+      "basis": "grounded",
+      "note": "Diffraction-limited spreading, Rayleigh criterion θ = 1.22λ/D. At 0.4 AU with 10 m transmit/receive apertures and 1064 nm light, the beam spot is roughly 15 km wide on arrival -- a 10 m receiver captures on the order of 0.00004% of the transmitted power. This single stage loses more power than every other stage in this table combined, which is exactly why Caltech SSPP, JAXA, and ESA Solaris beam power from Earth orbit to the ground (hundreds to ~36,000 km) using microwave phased arrays rather than an interplanetary optical relay: at that range and frequency, the beam footprint stays on the ground instead of spreading kilometers past the receiver."
+    },
+    {
+      "id": "relayPointing",
+      "label": "Relay pointing",
+      "kind": "controlFormula",
+      "control": "alignment",
+      "basis": "illustrative",
+      "note": "Driven by the relay-alignment control in the live demo. Represents bearing/pointing error at the receiving relay, independent of the beam-divergence stage above. This scenario models a degraded value."
+    },
+    {
+      "id": "earthTransfer",
+      "label": "Earth transfer",
+      "kind": "fixedFraction",
+      "lossFraction": 0.08,
+      "basis": "illustrative",
+      "note": "Placeholder for the Venus-to-Earth hop (8%). Does not yet apply the diffraction model used for the Mercury-to-Venus hop -- flagged as unhardened follow-up work, not a validated figure."
+    },
+    {
+      "id": "microwaveConversion",
+      "label": "Microwave conversion",
+      "kind": "controlFormula",
+      "control": "frequency",
+      "basis": "illustrative",
+      "note": "Driven by the downlink-frequency control in the live demo (91% / 94% / 96% by mode). Illustrative pacing values, not cited to a specific converter design."
+    },
+    {
+      "id": "rectenna",
+      "label": "Rectenna",
+      "kind": "fixedFraction",
+      "lossFraction": 0.11,
+      "basis": "illustrative",
+      "note": "Placeholder rectenna conversion loss (11%). Real demonstrated rectenna conversion efficiency can exceed 80-90% at microwave frequencies; this figure is not yet tied to a cited design."
+    },
+    {
+      "id": "gridHandoff",
+      "label": "Grid handoff",
+      "kind": "fixedFraction",
+      "lossFraction": 0.06,
+      "basis": "illustrative",
+      "note": "Placeholder conditioning and grid-tie loss (6%). Not derived from a specific power-conditioning or interconnection design."
+    }
+  ],
+  "controlAssumptions": {
+    "arrayYieldPercent": 88,
+    "thermalMarginC": 12,
+    "relayAlignmentAccuracyPercent": 70,
+    "downlinkMode": "adaptive",
+    "note": "Identical to the baseline worked example except relay alignment accuracy is degraded from 94% to 70%, illustrating a fictional pointing-degradation event after the mission is underway."
+  },
+  "computedExample": {
+    "capturedMW": 1584,
+    "thermaledMW": 1473.12,
+    "mercuryLaserOutputMW": 1340.54,
+    "postDivergenceW": 555.2,
+    "postRelayPointingW": 388.7,
+    "postEarthTransferW": 357.6,
+    "postMicrowaveConversionW": 343.3,
+    "postRectennaW": 305.5,
+    "deliveredW": 287.2,
+    "endToEndEfficiencyPercent": 0.0000160,
+    "beamIntegrityPercent": 0.0000290,
+    "note": "Computed by hand from the stages above with relayAlignmentAccuracyPercent = 70. Expressed in watts past the beamDivergence stage because megawatt figures round to zero."
   },
   "notes": [
-    "This is a fictional degraded-performance scenario.",
-    "The purpose is to demonstrate how the simulator may compare different relay-chain conditions.",
+    "This is a fictional degraded-performance scenario, not a prediction.",
+    "The purpose is to demonstrate how the simulator may compare different relay-chain conditions once scenario switching is implemented (roadmap v0.2).",
     "This file must remain simulation-only and must not be used as real-world engineering guidance."
   ]
 }
