@@ -1,24 +1,19 @@
 {
-  "scenarioName": "Relay Pointing Degradation Scenario",
-  "version": "0.2",
-  "description": "Comparison document only -- game.js loads baseline-scenario.json as its live configuration. This file shows the same loss model with a degraded relay-alignment control value, for side-by-side reading. Scenario file switching in the live demo is v0.2 roadmap work, not yet implemented.",
+  "scenarioName": "Worst-Case Orbital Geometry Scenario",
+  "version": "0.3",
+  "description": "Comparison document only -- game.js loads baseline-scenario.json as its live configuration. This file shows the same single-hop candidate architecture at worst-case (maximum, non-blackout) orbital geometry rather than the typical-case distance used in the baseline scenario. Unlike the old 'relay pointing degradation' scenario this file previously modeled, this variation is not a fictional failure mode -- it is a real, predictable, recurring phase of the collector's ~124-day synodic cycle relative to Earth (docs/tech-gaps/orbital-architecture.md).",
   "simulationOnly": true,
-  "zones": ["Sun", "Mercury Zone", "Venus Zone", "Earth Orbit", "Ground Rectenna"],
+  "zones": ["Sun", "Mercury Zone", "Earth Orbit", "Ground Rectenna"],
+  "architectureNote": "Same single-hop architecture as baseline-scenario.json -- see that file's architectureNote for why the Venus relay was removed.",
   "solarCaptureMW": 1800,
   "beamAssumptions": {
-    "mercuryToVenusHop": {
+    "collectorToEarthHop": {
       "wavelengthNm": 1064,
-      "distanceAU": 0.4,
-      "transmitApertureM": 10,
-      "receiveApertureM": 10,
-      "note": "Same as baseline-scenario.json -- this scenario only changes relay pointing, not the interplanetary link geometry."
-    },
-    "venusToEarthHop": {
-      "wavelengthNm": 1064,
-      "distanceAU": 0.6,
-      "transmitApertureM": 10,
-      "receiveApertureM": 10,
-      "note": "Same as baseline-scenario.json -- this scenario only changes relay pointing, not the interplanetary link geometry."
+      "distanceAU": 1.4,
+      "distanceRangeAU": { "min": 0.6, "typical": 1.077, "max": 1.4 },
+      "transmitApertureM": 500,
+      "receiveApertureM": 500,
+      "note": "Same array as baseline-scenario.json, evaluated at the maximum (worst-case, non-blackout) hop distance in the ~124-day synodic cycle rather than the typical distance. As the collector-Earth geometry approaches theta=180 degrees (the Sun physically between collector and Earth), a real solar-conjunction blackout occurs -- analogous to NASA's recurring ~2-week Mars comms blackouts every ~26 months. This scenario models the worst *working* geometry just short of that blackout, not the blackout itself, which is a hard zero not represented here."
     }
   },
   "stages": [
@@ -39,86 +34,86 @@
       "note": "Driven by the radiator-extension control in the live demo. Placeholder for waste-heat rejection loss; not derived from a radiator area or thermal-system model."
     },
     {
-      "id": "mercuryLaser",
-      "label": "Mercury laser conversion",
+      "id": "solarToElectric",
+      "label": "Solar-to-electric (PV)",
       "kind": "fixedFraction",
-      "lossFraction": 0.09,
-      "basis": "illustrative",
-      "note": "Placeholder photonic conversion loss (9%). Real photovoltaic-to-laser conversion stages are typically 40-60% efficient depending on design; this figure is illustrative pacing, not derived from a cited device."
+      "lossFraction": 0.68,
+      "basis": "grounded",
+      "note": "Same as baseline-scenario.json -- see that file for citations."
+    },
+    {
+      "id": "mercuryLaser",
+      "label": "Electrical-to-laser conversion",
+      "kind": "fixedFraction",
+      "lossFraction": 0.68,
+      "basis": "grounded",
+      "note": "Same as baseline-scenario.json -- see that file for citations."
     },
     {
       "id": "beamDivergence",
-      "label": "Beam divergence (Mercury→Venus hop)",
+      "label": "Beam divergence (Mercury→Earth direct hop)",
       "kind": "diffraction",
-      "hop": "mercuryToVenusHop",
+      "hop": "collectorToEarthHop",
       "basis": "grounded",
-      "note": "Diffraction-limited spreading, Rayleigh criterion θ = 1.22λ/D. At 0.4 AU with 10 m transmit/receive apertures and 1064 nm light, the beam spot is roughly 15 km wide on arrival -- a 10 m receiver captures on the order of 0.00004% of the transmitted power. This single stage loses more power than every other stage in this table combined, which is exactly why Caltech SSPP, JAXA, and ESA Solaris beam power from Earth orbit to the ground (hundreds to ~36,000 km) using microwave phased arrays rather than an interplanetary optical relay: at that range and frequency, the beam footprint stays on the ground instead of spreading kilometers past the receiver."
+      "note": "Same 500 m array as baseline-scenario.json, evaluated at the 1.4 AU worst-case distance instead of the 1.077 AU typical distance. Retained fraction drops from ~35.7% to ~21.1%."
     },
     {
-      "id": "relayPointing",
-      "label": "Relay pointing",
+      "id": "receiverPointing",
+      "label": "Earth-orbit receiver pointing",
       "kind": "controlFormula",
       "control": "alignment",
       "basis": "illustrative",
-      "note": "Driven by the relay-alignment control in the live demo. Represents bearing/pointing error at the receiving relay, independent of the beam-divergence stage above. This scenario models a degraded value."
-    },
-    {
-      "id": "earthTransfer",
-      "label": "Beam divergence (Venus→Earth hop)",
-      "kind": "diffraction",
-      "hop": "venusToEarthHop",
-      "basis": "grounded",
-      "note": "Same diffraction physics as the Mercury-to-Venus hop, applied to the longer 0.6 AU Venus-to-Earth leg. At that distance the same 10 m apertures capture on the order of 0.00002% of the transmitted power -- a second, independent near-total loss stage. Combined with the Mercury-to-Venus hop, a two-hop interplanetary optical relay at these near-term aperture sizes does not deliver a measurable fraction of the original captured power; see docs/technical-concept.md."
+      "note": "Same as baseline-scenario.json -- see that file for the point-ahead pointing caveat."
     },
     {
       "id": "microwaveConversion",
       "label": "Microwave conversion",
       "kind": "controlFormula",
       "control": "frequency",
-      "basis": "illustrative",
-      "note": "Driven by the downlink-frequency control in the live demo (91% / 94% / 96% by mode). Illustrative pacing values, not cited to a specific converter design."
+      "basis": "grounded",
+      "note": "Same as baseline-scenario.json -- see that file for citations."
     },
     {
       "id": "rectenna",
       "label": "Rectenna",
       "kind": "fixedFraction",
-      "lossFraction": 0.11,
-      "basis": "illustrative",
-      "note": "Placeholder rectenna conversion loss (11%). Real demonstrated rectenna conversion efficiency can exceed 80-90% at microwave frequencies; this figure is not yet tied to a cited design."
+      "lossFraction": 0.13,
+      "basis": "grounded",
+      "note": "Same as baseline-scenario.json -- see that file for citations."
     },
     {
       "id": "gridHandoff",
       "label": "Grid handoff",
       "kind": "fixedFraction",
-      "lossFraction": 0.06,
-      "basis": "illustrative",
-      "note": "Placeholder conditioning and grid-tie loss (6%). Not derived from a specific power-conditioning or interconnection design."
+      "lossFraction": 0.05,
+      "basis": "grounded",
+      "note": "Same as baseline-scenario.json -- see that file for citations."
     }
   ],
   "controlAssumptions": {
     "arrayYieldPercent": 88,
     "thermalMarginC": 12,
-    "relayAlignmentAccuracyPercent": 70,
+    "relayAlignmentAccuracyPercent": 94,
     "downlinkMode": "adaptive",
-    "note": "Identical to the baseline worked example except relay alignment accuracy is degraded from 94% to 70%, illustrating a fictional pointing-degradation event after the mission is underway."
+    "note": "Identical control assumptions to baseline-scenario.json -- only the orbital geometry (hop distance) differs, isolating the effect of the synodic-cycle swing."
   },
   "computedExample": {
     "capturedMW": 1584,
     "thermaledMW": 1473.12,
-    "mercuryLaserOutputMW": 1340.54,
-    "postMercuryVenusDivergenceW": 555.0,
-    "postRelayPointingW": 388.5,
-    "postVenusEarthDivergenceUW": 71.5,
-    "postMicrowaveConversionUW": 68.6,
-    "postRectennaUW": 61.1,
-    "deliveredUW": 57.4,
-    "endToEndEfficiencyPercent": 3.19e-12,
-    "beamIntegrityPercent": 0.0000290,
-    "note": "Computed by hand from the stages above with relayAlignmentAccuracyPercent = 70. Units switch from MW to W to microwatts (UW = µW) across the table because two independent interplanetary diffraction stages compound."
+    "postSolarToElectricMW": 471.4,
+    "postLaserConversionMW": 150.85,
+    "postBeamDivergenceMW": 31.83,
+    "postReceiverPointingMW": 29.92,
+    "postMicrowaveConversionMW": 23.94,
+    "postRectennaMW": 20.82,
+    "deliveredMW": 19.78,
+    "endToEndEfficiencyPercent": 1.10,
+    "beamIntegrityPercent": 19.83,
+    "note": "Same chain as baseline-scenario.json except the beam-divergence stage uses 1.4 AU instead of 1.077 AU. Delivered output drops from ~33.46 MW to ~19.78 MW (roughly 1.7x worse) purely from orbital geometry -- a real, predictable, recurring effect, not a fictional degradation."
   },
   "notes": [
-    "This is a fictional degraded-performance scenario, not a prediction.",
-    "The purpose is to demonstrate how the simulator may compare different relay-chain conditions once scenario switching is implemented (roadmap v0.2).",
+    "This models a real, recurring orbital-geometry phase, not a fictional failure mode.",
+    "The purpose is to demonstrate how delivered power varies continuously over the collector's synodic cycle once scenario switching is implemented (roadmap v0.2).",
     "This file must remain simulation-only and must not be used as real-world engineering guidance."
   ]
 }

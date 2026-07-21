@@ -29,6 +29,10 @@ const els = {
 const AU_METERS = 1.495978707e11;
 let BASE_SOLAR_MW = 1800;
 let CONFIG = null;
+
+// Single direct hop: Sun(0) -> Mercury Zone(1) -> Earth Orbit(2) -> Ground Rectenna(3).
+// The Venus-zone relay was removed after docs/tech-gaps/orbital-architecture.md proved
+// two compounding diffraction losses are always worse than one, for any aperture.
 const ROUTE_TO_ZONE = {
   sun: 0,
   deploy: 1,
@@ -36,11 +40,10 @@ const ROUTE_TO_ZONE = {
   thermal: 1,
   laser: 2,
   align: 2,
-  route: 3,
-  convert: 3,
-  rectenna: 4,
-  deliver: 4,
-  review: 4
+  convert: 2,
+  rectenna: 3,
+  deliver: 3,
+  review: 3
 };
 
 const steps = [
@@ -56,7 +59,7 @@ const steps = [
     id: "angle",
     title: "Angle solar arrays toward the Sun.",
     body: "Collector output rises when the array face is square to incoming sunlight.",
-    summary: "Solar panels work best when their flat faces point directly at the Sun. In this step, you adjust the array angle so more sunlight hits the panels and less energy is wasted before the relay even begins.",
+    summary: "Solar panels work best when their flat faces point directly at the Sun. In this step, you adjust the array angle so more sunlight hits the panels and less energy is wasted before conversion even begins.",
     action: "Lock solar array angle",
     control: "angle",
     done: "Array angle locked."
@@ -65,35 +68,27 @@ const steps = [
     id: "thermal",
     title: "Check thermal margin.",
     body: "Radiators must reject waste heat before the collector can transmit high-density power.",
-    summary: "Collecting this much sunlight makes the spacecraft heat up. The radiator setting shows whether the collector can dump extra heat into space, which keeps the equipment from overheating during laser transfer.",
+    summary: "Collecting this much sunlight makes the spacecraft heat up. The radiator setting shows whether the collector can dump extra heat into space, which keeps the equipment from overheating during transmission.",
     action: "Approve thermal margin",
     control: "thermal",
     done: "Thermal margin approved."
   },
   {
     id: "laser",
-    title: "Authorize laser transfer to Aphrodite Relay.",
-    body: "The collector can now send a tightly collimated laser beam toward the Venus relay.",
-    summary: "After the collector is aimed and cooled, it changes collected solar energy into a narrow laser beam. The laser is used because it can carry a lot of power across space while staying focused over long distances.",
-    action: "Authorize laser transfer",
-    done: "Mercury-to-Venus laser transfer active."
+    title: "Authorize direct laser transmission to Gaia Earth Receiver.",
+    body: "The collector converts sunlight to electricity, electricity to a laser beam, and sends it in one direct hop across interplanetary space to Earth orbit.",
+    summary: "After the collector is aimed and cooled, its solar cells make electricity, and that electricity drives a tightly focused laser. There is no intermediate relay stop anymore -- the beam travels in a single direct hop all the way to Earth orbit, because splitting the trip into more hops was found to lose even more power, not less.",
+    action: "Authorize laser transmission",
+    done: "Direct Mercury-to-Earth laser transmission active."
   },
   {
     id: "align",
-    title: "Confirm relay alignment.",
-    body: "Aphrodite Relay needs a clean bearing lock before it forwards power outward.",
-    summary: "The Venus-zone relay has to point very accurately. Even a small angle error can make the beam miss part of the next receiver, so this step checks that the relay satellite is lined up before sending power farther out.",
-    action: "Confirm relay alignment",
+    title: "Confirm Earth-orbit receiver acquisition.",
+    body: "Gaia Earth Receiver needs a precise pointing lock to catch a beam that has spread out over an interplanetary distance.",
+    summary: "By the time the beam reaches Earth orbit it has already spread out over a huge distance, so the receiver has to point very accurately to catch as much of it as possible. Even a small pointing error here wastes power that the beam-spreading physics didn't already claim.",
+    action: "Confirm receiver acquisition",
     control: "alignment",
-    done: "Relay alignment confirmed."
-  },
-  {
-    id: "route",
-    title: "Route energy to Gaia Earth Receiver.",
-    body: "Aphrodite Relay forwards the beam to the orbital receiver stationed near Earth.",
-    summary: "Now the Venus relay acts like a space power router. It receives the incoming laser, conditions it, and sends the energy toward Gaia Earth Receiver so the power reaches the part of the system near Earth.",
-    action: "Route to Gaia Receiver",
-    done: "Venus-to-Earth route established."
+    done: "Earth-orbit receiver acquisition confirmed."
   },
   {
     id: "convert",
@@ -124,7 +119,7 @@ const steps = [
     id: "review",
     title: "Review energy losses and efficiency.",
     body: "Inspect the complete relay chain and compare transfer losses across each stage.",
-    summary: "No energy system is perfect, so the final review shows where power was lost: collection angle, heat control, laser spread, relay pointing, conversion, and grid delivery. The goal is to see how much of the original solar energy became useful electricity.",
+    summary: "No energy system is perfect, so the final review shows where power was lost: collection angle, heat control, solar-to-electric conversion, laser conversion, beam divergence over the interplanetary hop, receiver pointing, and delivery. The goal is to see how much of the original solar energy became useful electricity.",
     action: "Run efficiency review",
     done: "Efficiency review complete."
   }
@@ -132,7 +127,6 @@ const steps = [
 
 const points = {
   collector: { x: 342, y: 304 },
-  relay: { x: 620, y: 365 },
   receiver: { x: 912, y: 270 },
   rectenna: { x: 1082, y: 575 },
   city: { x: 1192, y: 588 }
@@ -262,7 +256,7 @@ function readinessMessage(step) {
     return "Thermal margin needs at least +12 C before transfer.";
   }
   if (step.control === "alignment") {
-    return "Relay accuracy needs at least 94% before routing.";
+    return "Receiver pointing accuracy needs at least 94% before conversion.";
   }
   if (step.control === "frequency") {
     return "Select a downlink mode before conversion.";
@@ -328,11 +322,11 @@ function renderControls(step) {
   if (step.control === "alignment") {
     els.stepControls.innerHTML = `
       <div class="control-field">
-        <label for="relay-alignment"><span>Relay bearing correction</span><strong>${state.controls.alignment.toFixed(1)}&deg;</strong></label>
+        <label for="relay-alignment"><span>Receiver bearing correction</span><strong>${state.controls.alignment.toFixed(1)}&deg;</strong></label>
         <input id="relay-alignment" type="range" min="-12" max="12" value="${state.controls.alignment}" step="0.5">
       </div>
       <div class="readout">
-        <div class="readout-line"><span>Alignment accuracy</span><strong>${alignmentScore()}%</strong></div>
+        <div class="readout-line"><span>Pointing accuracy</span><strong>${alignmentScore()}%</strong></div>
         <div class="readout-line"><span>Pointing loss</span><strong>${Math.max(0, 100 - alignmentScore())}%</strong></div>
       </div>`;
     document.querySelector("#relay-alignment").addEventListener("input", (event) => {
@@ -400,7 +394,7 @@ function renderMetrics() {
   els.hudThermal.textContent = state.completed.has("thermal") || steps[state.step].id === "thermal" ? formatMargin(thermalMargin()) : "--";
   els.metricCaptured.textContent = formatPower(m.captured);
   els.metricIntegrity.textContent = formatPercent(m.integrity);
-  els.metricEarth.textContent = formatPower(m.earth);
+  els.metricEarth.textContent = formatPower(m.received);
   els.metricOutput.textContent = formatPower(m.delivered);
 }
 
@@ -416,7 +410,7 @@ function renderReview() {
   const rows = lossRows();
   const maxLoss = Math.max(...rows.map((row) => row.loss), 1);
   const dominant = rows.reduce((a, b) => (b.loss > a.loss ? b : a), rows[0]);
-  els.reviewCallout.textContent = `${dominant.label} accounts for the overwhelming majority of total loss (${formatPower(dominant.loss)} of ${formatPower(BASE_SOLAR_MW)} captured potential). See docs/technical-concept.md for the derivation.`;
+  els.reviewCallout.textContent = `${dominant.label} accounts for the largest single loss (${formatPower(dominant.loss)} of ${formatPower(BASE_SOLAR_MW)} captured potential). See docs/tech-gaps/synthesis.md for the technology-gap analysis behind this architecture.`;
   els.lossList.innerHTML = rows.map((row) => {
     const pct = Math.round((row.loss / maxLoss) * 100);
     return `
@@ -435,25 +429,25 @@ function computeMetrics() {
   const done = (id) => state.completed.has(id);
   const captured = done("deploy") ? BASE_SOLAR_MW * (done("angle") ? arrayScore() / 100 : 0.22) : 0;
   const thermaled = done("thermal") ? captured * (thermalScore() / 100) : 0;
-  const laserOne = done("laser") ? thermaled * fixedRetainedFraction("mercuryLaser") : 0;
-  const diverged = done("laser") ? laserOne * beamDivergenceRetainedFraction("mercuryToVenusHop") : 0;
-  const relay = done("align") ? diverged * (alignmentScore() / 100) : 0;
-  const earth = done("route") ? relay * beamDivergenceRetainedFraction("venusToEarthHop") : 0;
-  const microwave = done("convert") ? earth * frequencyEfficiency() : 0;
+  const electric = done("laser") ? thermaled * fixedRetainedFraction("solarToElectric") : 0;
+  const laserOut = done("laser") ? electric * fixedRetainedFraction("mercuryLaser") : 0;
+  const diverged = done("laser") ? laserOut * beamDivergenceRetainedFraction("collectorToEarthHop") : 0;
+  const received = done("align") ? diverged * (alignmentScore() / 100) : 0;
+  const microwave = done("convert") ? received * frequencyEfficiency() : 0;
   const rectenna = done("rectenna") ? microwave * fixedRetainedFraction("rectenna") : 0;
   const delivered = done("deliver") ? rectenna * fixedRetainedFraction("gridHandoff") : 0;
   const integrity = done("laser")
-    ? beamDivergenceRetainedFraction("mercuryToVenusHop") * (done("align") ? alignmentScore() / 100 : 1) * 100
+    ? beamDivergenceRetainedFraction("collectorToEarthHop") * (done("align") ? alignmentScore() / 100 : 1) * 100
     : 0;
   const efficiency = delivered ? (delivered / BASE_SOLAR_MW) * 100 : 0;
 
   state.metrics = {
     captured,
     thermaled,
-    laserOne,
+    electric,
+    laserOut,
     diverged,
-    relay,
-    earth,
+    received,
     microwave,
     rectenna,
     delivered,
@@ -467,11 +461,11 @@ function lossRows() {
   const rows = [
     ["collectionGap", Math.max(0, BASE_SOLAR_MW - m.captured)],
     ["thermalRejection", Math.max(0, m.captured - m.thermaled)],
-    ["mercuryLaser", Math.max(0, m.thermaled - m.laserOne)],
-    ["beamDivergence", Math.max(0, m.laserOne - m.diverged)],
-    ["relayPointing", Math.max(0, m.diverged - m.relay)],
-    ["earthTransfer", Math.max(0, m.relay - m.earth)],
-    ["microwaveConversion", Math.max(0, m.earth - m.microwave)],
+    ["solarToElectric", Math.max(0, m.thermaled - m.electric)],
+    ["mercuryLaser", Math.max(0, m.electric - m.laserOut)],
+    ["beamDivergence", Math.max(0, m.laserOut - m.diverged)],
+    ["receiverPointing", Math.max(0, m.diverged - m.received)],
+    ["microwaveConversion", Math.max(0, m.received - m.microwave)],
     ["rectenna", Math.max(0, m.microwave - m.rectenna)],
     ["gridHandoff", Math.max(0, m.rectenna - m.delivered)]
   ];
@@ -515,13 +509,13 @@ function beamDivergenceRetainedFraction(hopKey) {
 
 function frequencyEfficiency() {
   if (state.controls.frequency === "2.45") {
-    return 0.91;
+    return 0.65;
   }
   if (state.controls.frequency === "5.8") {
-    return 0.94;
+    return 0.72;
   }
   if (state.controls.frequency === "adaptive") {
-    return 0.96;
+    return 0.80;
   }
   return 0;
 }
@@ -554,14 +548,14 @@ function frequencyFit() {
 
 function activeZoneLabel() {
   const zoneIndex = ROUTE_TO_ZONE[steps[state.step].id] ?? 0;
-  return ["Sun", "Mercury", "Venus", "Earth orbit", "Ground"][zoneIndex];
+  return ["Sun", "Mercury", "Earth orbit", "Ground"][zoneIndex];
 }
 
 function networkStatus() {
   if (state.completed.has("deliver")) {
     return "Power delivery";
   }
-  if (state.completed.has("route")) {
+  if (state.completed.has("convert")) {
     return "Earth routing";
   }
   if (state.completed.has("laser")) {
@@ -589,10 +583,7 @@ function loop(now) {
 function updateParticles(dt) {
   const activePaths = [];
   if (state.completed.has("laser")) {
-    activePaths.push([points.collector, points.relay, "#ff6f7d"]);
-  }
-  if (state.completed.has("route")) {
-    activePaths.push([points.relay, points.receiver, "#ffb44c"]);
+    activePaths.push([points.collector, points.receiver, "#ff6f7d"]);
   }
   if (state.completed.has("convert")) {
     activePaths.push([points.receiver, points.rectenna, "#5fd4ff"]);
@@ -664,10 +655,9 @@ function drawSolarWind(time) {
 
 function drawRouteBands() {
   const bands = [
-    { x: 0, w: 230, label: "Sun" },
-    { x: 230, w: 250, label: "Mercury Zone" },
-    { x: 480, w: 270, label: "Venus Zone" },
-    { x: 750, w: 290, label: "Earth Orbit" },
+    { x: 0, w: 260, label: "Sun" },
+    { x: 260, w: 320, label: "Mercury Zone" },
+    { x: 580, w: 460, label: "Earth Orbit" },
     { x: 1040, w: 240, label: "Ground Rectenna" }
   ];
   ctx.save();
@@ -735,7 +725,6 @@ function drawOrbitLanes() {
   ctx.lineWidth = 1;
   for (const lane of [
     [92, 360, 290, 126],
-    [92, 360, 565, 216],
     [92, 360, 870, 310]
   ]) {
     ctx.beginPath();
@@ -747,7 +736,6 @@ function drawOrbitLanes() {
 
 function drawPlanets(time) {
   drawPlanet(302, 424, 13, "#c8a47a", "Mercury", time);
-  drawPlanet(560, 466, 28, "#e1a85d", "Venus", time + 0.7);
   drawPlanet(910, 426, 32, "#5fd4ff", "Earth", time + 1.4);
   drawGround();
 }
@@ -773,16 +761,6 @@ function drawPlanet(x, y, r, color, label, time) {
       ctx.beginPath();
       ctx.arc(x + crater[0], y + crater[1], crater[2], 0, Math.PI * 2);
       ctx.fill();
-    }
-  }
-
-  if (label === "Venus") {
-    ctx.strokeStyle = "rgba(255,255,255,0.23)";
-    ctx.lineWidth = 3;
-    for (let i = -1; i <= 1; i += 1) {
-      ctx.beginPath();
-      ctx.ellipse(x, y + i * 8, r * 0.82, r * 0.18, -0.18, 0, Math.PI * 2);
-      ctx.stroke();
     }
   }
 
@@ -854,7 +832,6 @@ function drawGround() {
 
 function drawInfrastructure(time) {
   drawCollector(time);
-  drawRelay(time);
   drawReceiver(time);
 }
 
@@ -942,17 +919,9 @@ function drawCollector(time) {
   }
 }
 
-function drawRelay(time) {
-  const active = state.completed.has("laser") || state.completed.has("align") || steps[state.step].id === "laser" || steps[state.step].id === "align";
-  drawSatellite(points.relay.x, points.relay.y, active ? "#ffb44c" : "#7a6f65", "Aphrodite Relay", time);
-  if (active) {
-    drawSubsystemLabel(points.relay.x - 86, points.relay.y - 76, "optics", alignmentScore() + "%");
-    drawSubsystemLabel(points.relay.x + 36, points.relay.y + 34, "buffer", state.completed.has("route") ? "routing" : "charging");
-  }
-}
-
 function drawReceiver(time) {
-  const active = state.completed.has("route") || state.completed.has("convert") || steps[state.step].id === "route" || steps[state.step].id === "convert";
+  const active = state.completed.has("laser") || state.completed.has("align") || state.completed.has("convert") ||
+    ["laser", "align", "convert"].includes(steps[state.step].id);
   ctx.save();
   ctx.translate(points.receiver.x, points.receiver.y);
   ctx.strokeStyle = active ? "rgba(95,212,255,0.74)" : "rgba(255,255,255,0.22)";
@@ -981,38 +950,9 @@ function drawReceiver(time) {
   ctx.fillText("Gaia Receiver", 0, 58);
   ctx.restore();
   if (active) {
-    drawSubsystemLabel(points.receiver.x - 92, points.receiver.y - 58, "laser input", state.completed.has("route") ? "locked" : "waiting");
+    drawSubsystemLabel(points.receiver.x - 92, points.receiver.y - 58, "laser input", state.completed.has("align") ? "locked" : "waiting");
     drawSubsystemLabel(points.receiver.x + 42, points.receiver.y + 40, "converter", state.completed.has("convert") ? frequencyLabel() : "offline");
   }
-}
-
-function drawSatellite(x, y, color, label, time) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(Math.sin(time * 0.7) * 0.08);
-  ctx.fillStyle = color;
-  roundRect(-22, -17, 44, 34, 6);
-  ctx.fill();
-  ctx.fillStyle = "rgba(247,244,236,0.78)";
-  ctx.fillRect(-10, -7, 20, 5);
-  ctx.fillRect(-10, 4, 20, 5);
-  ctx.fillStyle = "rgba(95,212,255,0.16)";
-  ctx.fillRect(-74, -13, 42, 26);
-  ctx.fillRect(32, -13, 42, 26);
-  ctx.strokeStyle = "rgba(247,244,236,0.55)";
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(-32, 0);
-  ctx.lineTo(32, 0);
-  ctx.stroke();
-  ctx.restore();
-
-  ctx.save();
-  ctx.font = "700 14px Inter, system-ui, sans-serif";
-  ctx.fillStyle = "rgba(247,244,236,0.76)";
-  ctx.textAlign = "center";
-  ctx.fillText(label, x, y + 58);
-  ctx.restore();
 }
 
 function drawSubsystemLabel(x, y, label, value) {
@@ -1034,10 +974,7 @@ function drawSubsystemLabel(x, y, label, value) {
 
 function drawBeams(time) {
   if (state.completed.has("laser")) {
-    drawLaser(points.collector, points.relay, "#ff6f7d", 0.78);
-  }
-  if (state.completed.has("route")) {
-    drawLaser(points.relay, points.receiver, "#ffb44c", 0.74);
+    drawLaser(points.collector, points.receiver, "#ff6f7d", 0.78);
   }
   if (state.completed.has("convert")) {
     drawMicrowave(points.receiver, points.rectenna, time);
@@ -1049,14 +986,12 @@ function drawBeams(time) {
 
 function drawLossMarkers() {
   if (state.completed.has("laser")) {
-    drawLossMarker(420, 322, "mercury laser", `${formatPercent((1 - fixedRetainedFraction("mercuryLaser")) * 100)} loss`, "#ff6f7d");
-    drawLossMarker(482, 380, "beam divergence", `${formatPercent((1 - beamDivergenceRetainedFraction("mercuryToVenusHop")) * 100)} loss`, "#ff3b30");
+    drawLossMarker(380, 246, "solar to electric", `${formatPercent((1 - fixedRetainedFraction("solarToElectric")) * 100)} loss`, "#ffd15a");
+    drawLossMarker(420, 322, "electrical to laser", `${formatPercent((1 - fixedRetainedFraction("mercuryLaser")) * 100)} loss`, "#ff6f7d");
+    drawLossMarker(600, 350, "beam divergence", `${formatPercent((1 - beamDivergenceRetainedFraction("collectorToEarthHop")) * 100)} loss`, "#ff3b30");
   }
   if (state.completed.has("align")) {
-    drawLossMarker(626, 292, "relay pointing", `${Math.max(0, 100 - alignmentScore())}% miss`, "#ffb44c");
-  }
-  if (state.completed.has("route")) {
-    drawLossMarker(786, 304, "beam divergence", `${formatPercent((1 - beamDivergenceRetainedFraction("venusToEarthHop")) * 100)} loss`, "#ff3b30");
+    drawLossMarker(760, 292, "receiver pointing", `${Math.max(0, 100 - alignmentScore())}% miss`, "#ffb44c");
   }
   if (state.completed.has("convert")) {
     drawLossMarker(996, 454, "conversion", `${formatPercent((1 - frequencyEfficiency()) * 100)} loss`, "#5fd4ff");
@@ -1131,8 +1066,8 @@ function drawEnergyFlowPanel(time) {
   const stages = [
     ["COLLECT", state.metrics.captured / BASE_SOLAR_MW, "#ffd15a"],
     ["COOL", state.metrics.thermaled / BASE_SOLAR_MW, "#66e0a3"],
-    ["LASER", state.metrics.relay / BASE_SOLAR_MW, "#ff6f7d"],
-    ["ORBIT", state.metrics.earth / BASE_SOLAR_MW, "#ffb44c"],
+    ["LASER", state.metrics.diverged / BASE_SOLAR_MW, "#ff6f7d"],
+    ["ORBIT", state.metrics.received / BASE_SOLAR_MW, "#ffb44c"],
     ["GROUND", state.metrics.delivered / BASE_SOLAR_MW, "#5fd4ff"]
   ];
 
@@ -1200,8 +1135,7 @@ function drawCurrentFocus(time) {
     angle: points.collector,
     thermal: points.collector,
     laser: points.collector,
-    align: points.relay,
-    route: points.relay,
+    align: points.receiver,
     convert: points.receiver,
     rectenna: points.rectenna,
     deliver: points.city,

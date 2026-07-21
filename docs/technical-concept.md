@@ -8,25 +8,27 @@ Helios Relay Simulator is a conceptual modeling prototype for communicating the 
 
 - Sun
 - Mercury Zone
-- Venus Zone
 - Earth Orbit
 - Ground Rectenna
+
+An earlier version of this concept routed through an intermediate Venus Zone relay (two laser hops: Mercury→Venus, then Venus→Earth). A four-discipline technology-gap analysis ([`docs/tech-gaps/`](./tech-gaps/)) proved that splitting a fixed total distance into more hops always compounds diffraction loss worse than one direct hop, for any aperture — so the Venus relay was removed in favor of a single direct Mercury-to-Earth hop. See [`docs/tech-gaps/synthesis.md`](./tech-gaps/synthesis.md) for the full reasoning.
 
 ## Energy Flow
 
 1. Solar energy is captured by a collector operating in a Mercury-zone demonstration lane.
-2. The simulator applies collection and thermal losses before an outbound relay transfer stage.
-3. A Venus-zone relay models transfer continuity and pointing quality.
-4. An Earth-orbit receiver models routed arrival power before atmospheric downlink conversion.
+2. The simulator applies collection and thermal losses, then models solar-to-electric (photovoltaic) and electrical-to-laser conversion before transmission.
+3. The collector transmits a single direct laser hop across interplanetary space to an Earth-orbit receiver, modeled with real diffraction physics.
+4. The Earth-orbit receiver models pointing/acquisition accuracy before atmospheric downlink conversion.
 5. A ground rectenna and grid handoff stage model the final usable-output result.
 
 ## Baseline Assumptions
 
-- Values are simplified conceptual simulation values.
-- The baseline uses one relay chain with stage losses shown explicitly.
+- Values are simplified conceptual simulation values, except where a stage is explicitly marked `basis: grounded`.
+- The baseline uses one direct relay hop with stage losses shown explicitly.
 - Beam integrity is presented as a demo metric, not an operational beam-control specification.
 - Earth delivery is modeled as a final microwave conversion and rectenna/grid stage.
 - Scenario data exists to support repeatable visual demonstration and documentation.
+- This scenario represents a **candidate future architecture** requiring specific, named technology advances (see below), not a system that could be built today.
 
 ## Current Simulation Metrics
 
@@ -35,9 +37,11 @@ The loss model lives in [`simulations/baseline-scenario.json`](../simulations/ba
 | Metric | Value |
 | --- | ---: |
 | Solar capture | 1,800 MW |
-| Delivered output | ~77 µW |
-| End-to-end efficiency | ~4×10⁻¹²% |
-| Beam integrity | ~0.0000389% |
+| Delivered output | ~33 MW |
+| End-to-end efficiency | ~1.9% |
+| Beam integrity | ~34% |
+
+This is a dramatically different result from the earlier two-hop model, which delivered ~77 microwatts (~4×10⁻¹²% efficiency) — a result so small it wasn't a tuning problem, it was a "this architecture doesn't work" finding. Cutting to a single hop and assuming a genuinely large (500 m) coherently-phased optical array is built closes the link to a meaningful, non-trivial efficiency. That array is the one piece of this chain that still requires a real, undemonstrated technology breakthrough — see the Loss Model and Gap Status sections below.
 
 ## Loss Model
 
@@ -45,13 +49,13 @@ The loss model lives in [`simulations/baseline-scenario.json`](../simulations/ba
 | --- | --- | --- |
 | Collection gap | illustrative | Driven by the array-angle control; not derived from a specific collector design. |
 | Thermal rejection | illustrative | Driven by the radiator control; not derived from a thermal-system model. |
-| Mercury laser conversion | illustrative | Placeholder 9% conversion loss; real photovoltaic-to-laser stages run 40-60%. |
-| **Beam divergence (Mercury→Venus hop)** | **grounded** | Diffraction-limited spreading, see derivation below. Dominates every other stage combined. |
-| Relay pointing | illustrative | Driven by the relay-alignment control. |
-| **Beam divergence (Venus→Earth hop)** | **grounded** | Same diffraction physics applied to the longer 0.6 AU leg. A second, independent near-total loss. |
-| Microwave conversion | illustrative | Driven by the downlink-frequency control (91/94/96% by mode). |
-| Rectenna | illustrative | Placeholder 11% loss; real rectennas demonstrate 80-90%+ at microwave frequencies. |
-| Grid handoff | illustrative | Placeholder 6% conditioning/grid-tie loss. |
+| **Solar-to-electric (PV)** | **grounded** | Real space-qualified triple-junction cells run ~30-32% efficient (AM0, BOL); this step was previously missing from the model entirely. |
+| **Electrical-to-laser conversion** | **grounded** | Real high-beam-quality (near-diffraction-limited) laser wall-plug efficiency runs 25-40%, not the 50-80%+ sometimes quoted for lower-beam-quality lasers. |
+| **Beam divergence (Mercury→Earth direct hop)** | **grounded** | Diffraction-limited spreading, see derivation below. The one stage requiring a genuine technology breakthrough, not an extrapolation. |
+| Earth-orbit receiver pointing | illustrative | Driven by the relay-alignment control; represents pointing accuracy at the single hop's endpoint. |
+| **Microwave conversion** | **grounded** | Real magnetron/klystron DC-to-RF transmit-side conversion runs 65-80%. |
+| **Rectenna** | **grounded** | William C. Brown's own historical demonstrations (82-84%) and the modern lab record (90.6%); real flight hardware (Caltech MAPLE, 2023) only achieved ~40%. |
+| **Grid handoff** | **grounded** | Modern utility-scale grid-tie inverters, 94-98%. The best-grounded stage in the whole chain. |
 
 Each stage in the JSON carries a `basis` tag (`grounded` or `illustrative`) and a `note` explaining what it is and is not derived from. The interactive demo surfaces both directly in the efficiency review panel — nothing is hidden behind an unlabeled constant.
 
@@ -75,29 +79,34 @@ Captured fraction at a receiver aperture `D_r` (uniform-illumination approximati
 fraction ≈ min(1, (D_r / spot)²)
 ```
 
-The baseline scenario applies this to **both** interplanetary hops, using **1064 nm** light and **10 m** transmit/receive apertures throughout — already a large, near-term-optimistic assumption (JWST's 6.5 m primary mirror is the largest optical aperture ever flown):
+The single Mercury-to-Earth hop uses **1064 nm** light, a **500 m** coherently-phased sparse optical array (transmit and receive), and the **typical** hop distance of **1.077 AU** from a full orbital-mechanics analysis (real distance varies 0.6-1.4 AU over a ~124-day synodic cycle; see [`docs/tech-gaps/orbital-architecture.md`](./tech-gaps/orbital-architecture.md)). At the typical distance, retained fraction is **~35.7%**; at worst-case (1.4 AU, non-blackout) geometry it drops to **~21.1%** — see [`simulations/failure-scenario.json`](../simulations/failure-scenario.json) for that case.
 
-- **Mercury→Venus hop, 0.4 AU:** spot is roughly **15 km wide** on arrival; a 10 m receiver captures on the order of **0.00004%** of the transmitted power.
-- **Venus→Earth hop, 0.6 AU:** spot is roughly **23 km wide** on arrival; a 10 m receiver captures on the order of **0.00002%** of the transmitted power.
+500 m is not a monolithic mirror — nothing close to that size has ever been built as one piece (JWST's 6.5 m primary is the largest optical aperture ever flown, roughly 77x smaller in diameter). It is a **sparse, coherently-phased array of ~3,100 elements** (~4 m each, ~20% fill factor). This is the one loss stage in the entire model that requires a genuine technology breakthrough rather than an extrapolation of existing hardware: best demonstrated true coherent laser beam combining today is ~100 elements at ~10 kW combined power; this design needs ~3,100 elements at ~400 kW each, phase-locked in real time across a non-rigid, free-flying ~500 m structure. See [`docs/tech-gaps/coherent-optics.md`](./tech-gaps/coherent-optics.md) and [`docs/tech-gaps/space-structures.md`](./tech-gaps/space-structures.md) for the full array design and physical-realization analysis.
 
-These two losses are independent and multiply. Combined with the rest of the chain, a scenario that started at 1,800 MW delivers on the order of **77 microwatts** — not a rounding error, a fraction so small it is arguably undeliverable by any practical measure. This is the headline Phase 1 finding: **a two-hop interplanetary optical relay does not close at near-term aperture sizes.** Tuning the illustrative stages (collection angle, thermal margin, relay pointing, conversion efficiency) cannot fix this; they are all multiplicative fine print next to a ~10⁻⁷ retained fraction per hop.
+**Why real programs don't attempt an interplanetary optical relay at all:** Caltech's Space Solar Power Project, JAXA's power-beaming demonstrations, and ESA's Solaris initiative all beam power from **Earth orbit to the ground** — a range of hundreds of km (LEO) to about 36,000 km (GEO), not the tens of millions of km between planetary zones — and they use **microwave phased arrays**, not optical lasers, because coherent combining is far more mature at RF frequencies. That leg of Helios's own architecture (Earth-orbit-to-ground) is the one part of this concept that's close to what real, funded programs already do — see [`docs/tech-gaps/power-conversion.md`](./tech-gaps/power-conversion.md).
 
-**Why real programs don't attempt this:** Caltech's Space Solar Power Project, JAXA's power-beaming demonstrations, and ESA's Solaris initiative all beam power from **Earth orbit to the ground** — a range of hundreds of km (LEO) to about 36,000 km (GEO), not the tens of millions of km between planetary zones — and they use **microwave phased arrays**, not optical lasers. Phased arrays can be electronically steered and coherently combined with today's RF electronics, which keeps the ground footprint tight at real-world ranges; doing the equivalent at optical frequencies (locking many emitters to nanometer-scale phase precision) is still an open research problem, and no space program has deployed anything close to the 100s-of-meters-to-km-scale aperture that would be needed to make even a single interplanetary optical hop close, let alone two in series. This is the single largest open architecture question in the Helios concept, not a rounding error — and it is worth deciding early whether the multi-hop interplanetary relay is the right architecture to keep modeling, versus an Earth-orbit-to-ground design closer to what every funded real program has converged on.
+## Gap Status: what's real, extrapolated, and breakthrough-required
+
+Rolled up from the four technology-gap analyses in [`docs/tech-gaps/`](./tech-gaps/):
+
+- **Real today:** the diffraction physics itself; real space-PV cell efficiency; real fiber-laser conversion efficiency; Brown's historical rectenna demonstrations; mature grid-tie inverters; Starship-class heavy lift; deployable mesh apertures to ~25m; two-spacecraft millimeter formation flying (Proba-3); nanometer inter-satellite ranging *measurement* (GRACE-FO); ground-based nanometer fringe-tracking (CHARA/VLTI); small-scale in-space manufacturing demos (DARPA NOM4D).
+- **Reasonable extrapolation (10-20yr horizon, no new physics):** scaling coherent beam combining from ~100 to ~3,100 elements; scaling formation-flying from 2 spacecraft to dozens; combining existing metrology + control components into one free-flying system; adapting JWST-class figure control to a larger passive receiver.
+- **Genuine breakthrough required, no current public roadmap:** simultaneously combining thousands of high-power channels with real-time nanometer phase coherence; real-time active phase control across a ~500m non-rigid space structure; formation-flying control precision improving 4-5 orders of magnitude beyond Proba-3; solar-conjunction blackout and extreme point-ahead pointing precision that no flown system has attempted.
 
 ## Limitations
 
 - The prototype is not a hardware design model.
-- The simulator does not validate orbital mechanics, thermal systems, atmospheric propagation, beam-control systems, or grid interconnection.
+- The simulator does not validate orbital mechanics, thermal systems, atmospheric propagation, beam-control systems, or grid interconnection in full detail (though the orbital-mechanics analysis behind the current hop distance is real — see `docs/tech-gaps/orbital-architecture.md`).
 - Metrics are scenario values for demonstration and comparison, not deployment predictions.
 - The current browser experience focuses on one guided route and a small number of interactive controls.
-- The beam-divergence model uses fixed hop distances (0.4 AU, 0.6 AU) as a simplification; real Mercury-Venus and Venus-Earth separations vary substantially with orbital phase, which this version does not account for.
-- Seven of the nine loss stages remain illustrative placeholders, not derived from cited devices or designs. Only the two beam-divergence stages are grounded in a real formula so far.
-- The Mercury-laser-conversion stage in particular is likely understated: it models only the electrical-to-laser conversion step (9% loss) and does not yet account for photovoltaic solar-to-electric conversion, where real space-qualified multi-junction cells run ~30-34% efficient. Grounding this stage properly would substantially increase, not decrease, total losses.
+- The beam-divergence model uses the *typical* hop distance (1.077 AU) as a fixed simulator value; the real distance varies continuously (0.6-1.4 AU) over the collector's synodic cycle, and a real solar-conjunction blackout (analogous to Mars comms blackouts) is not modeled at all.
+- Two of the nine loss stages (collection gap, thermal rejection) remain illustrative control-driven placeholders. Earth-orbit receiver pointing is also illustrative. The other six are now grounded in cited real figures.
+- Real point-ahead pointing precision for a 500 m aperture would need to be roughly 5 orders of magnitude tighter than NASA's actual DSOC deep-space laser link achieves today — flagged as unresolved, not modeled.
 
 ## Future Technical Improvements
 
-- Decide whether the two-hop interplanetary relay architecture survives the beam-divergence finding above, or whether the concept should pivot toward an Earth-orbit-to-ground geometry
-- Ground the remaining illustrative stages in cited real-world figures (photovoltaic conversion, laser wall-plug efficiency, rectenna efficiency, atmospheric transmission windows)
+- Resolve the technology gaps flagged as "breakthrough-required" above, starting with real-time coherent combining at scale (the single highest-uncertainty item across all four gap analyses)
+- Model the continuous orbital-geometry variation (0.6-1.4 AU swing, solar-conjunction blackout) as a time-varying scenario rather than a single fixed "typical" value
 - Scenario loading and side-by-side comparison in the live demo
 - Sensitivity analysis for loss stages and received-power outcomes
 - Optimization experiments across relay-chain parameters

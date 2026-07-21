@@ -1,24 +1,19 @@
 {
-  "scenarioName": "Baseline Relay Chain",
-  "version": "0.2",
-  "description": "Canonical loss-model configuration for the Helios Relay Simulator. This file is loaded directly by game.js at runtime, so the interactive demo and this documentation can never silently disagree.",
+  "scenarioName": "Candidate Single-Hop Architecture",
+  "version": "0.3",
+  "description": "Loss-model configuration for the Helios Relay Simulator, revised after a four-discipline technology-gap analysis (docs/tech-gaps/). This scenario replaces the earlier two-hop architecture with a single direct hop from a Mercury-zone collector to Earth orbit, using a 500m coherently-phased optical array, and grounds the conversion-chain losses in cited real hardware figures. Loaded directly by game.js at runtime, so the interactive demo and the documentation can never silently disagree.",
   "simulationOnly": true,
-  "zones": ["Sun", "Mercury Zone", "Venus Zone", "Earth Orbit", "Ground Rectenna"],
+  "zones": ["Sun", "Mercury Zone", "Earth Orbit", "Ground Rectenna"],
+  "architectureNote": "The original concept routed through an intermediate Venus-zone relay (two laser hops). docs/tech-gaps/orbital-architecture.md proved two compounding diffraction losses are always worse than one for any aperture at any split of a fixed distance, so the Venus relay is removed here in favor of a single direct Mercury-to-Earth hop. See docs/tech-gaps/synthesis.md for the full reasoning.",
   "solarCaptureMW": 1800,
   "beamAssumptions": {
-    "mercuryToVenusHop": {
+    "collectorToEarthHop": {
       "wavelengthNm": 1064,
-      "distanceAU": 0.4,
-      "transmitApertureM": 10,
-      "receiveApertureM": 10,
-      "note": "Models the Mercury-zone-to-Venus-zone laser relay hop as a fixed 0.4 AU diffraction-limited link. Real Mercury-Venus separation varies roughly 0.3-1.1 AU with orbital phase; a fixed hop distance is a simplification, not a validated orbital-mechanics model. 10 m apertures are large-but-plausible near-term space optics (compare JWST's 6.5 m primary mirror, the largest ever flown)."
-    },
-    "venusToEarthHop": {
-      "wavelengthNm": 1064,
-      "distanceAU": 0.6,
-      "transmitApertureM": 10,
-      "receiveApertureM": 10,
-      "note": "Models the Venus-zone-to-Earth-orbit laser relay hop as a fixed 0.6 AU diffraction-limited link, using the same near-term aperture and wavelength assumptions as the Mercury-to-Venus hop. Real Venus-Earth separation varies roughly 0.28-1.72 AU with orbital phase."
+      "distanceAU": 1.077,
+      "distanceRangeAU": { "min": 0.6, "typical": 1.077, "max": 1.4 },
+      "transmitApertureM": 500,
+      "receiveApertureM": 500,
+      "note": "Single direct hop from a ~0.4 AU Mercury-zone collector to Earth orbit. Distance varies continuously over a ~124-day synodic cycle (min 0.6 AU / typical 1.077 AU / max 1.4 AU per docs/tech-gaps/orbital-architecture.md); this scenario uses the typical value as its single working figure -- see failure-scenario.json for the worst-case (max-distance) case. 500 m is a coherently-phased sparse array of ~3,100 elements (~4m each, ~20% fill factor), not a monolithic mirror -- nothing close to this size has ever been built as one piece. See docs/tech-gaps/coherent-optics.md and docs/tech-gaps/space-structures.md for the array design and physical realization respectively. Near-conjunction geometry (theta approaching 180 degrees) produces a real solar-conjunction blackout, analogous to NASA's recurring ~2-week Mars comms blackouts every ~26 months -- not modeled as a scenario field here, flagged as unresolved in the synthesis doc."
     }
   },
   "stages": [
@@ -39,60 +34,60 @@
       "note": "Driven by the radiator-extension control in the live demo. Placeholder for waste-heat rejection loss; not derived from a radiator area or thermal-system model."
     },
     {
-      "id": "mercuryLaser",
-      "label": "Mercury laser conversion",
+      "id": "solarToElectric",
+      "label": "Solar-to-electric (PV)",
       "kind": "fixedFraction",
-      "lossFraction": 0.09,
-      "basis": "illustrative",
-      "note": "Placeholder photonic conversion loss (9%). Real photovoltaic-to-laser conversion stages are typically 40-60% efficient depending on design; this figure is illustrative pacing, not derived from a cited device."
+      "lossFraction": 0.68,
+      "basis": "grounded",
+      "note": "Real space-qualified triple-junction (GaInP/GaAs/Ge) photovoltaic cells run ~30-32% efficient (AM0, beginning-of-life), lab record 34.2%. This step was previously missing from the model entirely -- the old 'Mercury laser conversion' stage only represented the electrical-to-laser step below. Citations: CAVU Aerospace/satsearch flight-qualified cell data; ScienceDirect 2022 quantum-well superlattice record cell; IEEE Spectrum ~32% flight baseline / NASA 40% target commentary."
+    },
+    {
+      "id": "mercuryLaser",
+      "label": "Electrical-to-laser conversion",
+      "kind": "fixedFraction",
+      "lossFraction": 0.68,
+      "basis": "grounded",
+      "note": "Real wall-plug efficiency for a near-diffraction-limited (M-squared close to 1) high-power laser -- the beam quality this relay needs to keep divergence tractable -- runs 25-40%, not the 50-80% sometimes quoted for lasers with relaxed beam quality. Citations: SPIE/Laser Focus World Yb-fiber laser reviews (20-40% WPE, M-squared<1.8); coherently-combined diode-array literature (>50% WPE only at looser beam quality). No source found combining >50% efficiency with true diffraction-limited output at high power."
     },
     {
       "id": "beamDivergence",
-      "label": "Beam divergence (Mercury→Venus hop)",
+      "label": "Beam divergence (Mercury→Earth direct hop)",
       "kind": "diffraction",
-      "hop": "mercuryToVenusHop",
+      "hop": "collectorToEarthHop",
       "basis": "grounded",
-      "note": "Diffraction-limited spreading, Rayleigh criterion θ = 1.22λ/D. At 0.4 AU with 10 m transmit/receive apertures and 1064 nm light, the beam spot is roughly 15 km wide on arrival -- a 10 m receiver captures on the order of 0.00004% of the transmitted power. This single stage loses more power than every other stage in this table combined, which is exactly why Caltech SSPP, JAXA, and ESA Solaris beam power from Earth orbit to the ground (hundreds to ~36,000 km) using microwave phased arrays rather than an interplanetary optical relay: at that range and frequency, the beam footprint stays on the ground instead of spreading kilometers past the receiver."
+      "note": "Diffraction-limited spreading, Rayleigh criterion θ = 1.22λ/D, at the typical 1.077 AU hop distance with a 500 m coherently-phased array. Retained fraction ~35.7% at typical geometry, ~21.1% at worst-case (1.4 AU, non-blackout) geometry -- see failure-scenario.json for the worst-case number. This is the one loss stage requiring a genuine technology breakthrough, not an extrapolation: best demonstrated true coherent beam combining today is ~100 elements at ~10kW combined; this design needs ~3,100 elements at ~400kW each, phase-locked in real time across a non-rigid ~500m free-flying structure. See docs/tech-gaps/coherent-optics.md and docs/tech-gaps/space-structures.md."
     },
     {
-      "id": "relayPointing",
-      "label": "Relay pointing",
+      "id": "receiverPointing",
+      "label": "Earth-orbit receiver pointing",
       "kind": "controlFormula",
       "control": "alignment",
       "basis": "illustrative",
-      "note": "Driven by the relay-alignment control in the live demo. Represents bearing/pointing error at the receiving relay, independent of the beam-divergence stage above."
-    },
-    {
-      "id": "earthTransfer",
-      "label": "Beam divergence (Venus→Earth hop)",
-      "kind": "diffraction",
-      "hop": "venusToEarthHop",
-      "basis": "grounded",
-      "note": "Same diffraction physics as the Mercury-to-Venus hop, applied to the longer 0.6 AU Venus-to-Earth leg. At that distance the same 10 m apertures capture on the order of 0.00002% of the transmitted power -- a second, independent near-total loss stage. Combined with the Mercury-to-Venus hop, a two-hop interplanetary optical relay at these near-term aperture sizes does not deliver a measurable fraction of the original captured power; see docs/technical-concept.md."
+      "note": "Driven by the relay-alignment control in the live demo. Represents pointing/tracking accuracy at the Earth-orbit receiver -- the single hop's endpoint, not an intermediate Venus relay (removed, see architectureNote). docs/tech-gaps/orbital-architecture.md flags that real point-ahead pointing precision for a 500 m aperture would need to be roughly 5 orders of magnitude tighter than NASA's actual DSOC deep-space laser link achieves today -- this control's illustrative percentage does not capture that difficulty."
     },
     {
       "id": "microwaveConversion",
       "label": "Microwave conversion",
       "kind": "controlFormula",
       "control": "frequency",
-      "basis": "illustrative",
-      "note": "Driven by the downlink-frequency control in the live demo (91% / 94% / 96% by mode). Illustrative pacing values, not cited to a specific converter design."
+      "basis": "grounded",
+      "note": "Driven by the downlink-frequency control in the live demo (65% / 72% / 80% by mode, DC-to-RF transmit-side conversion). Real magnetron efficiency runs 50-80%, advanced klystrons with collector depression 70-75%+; an aggregate space-solar-power system-study figure for transmitter-plus-rectenna combined DC-to-DC efficiency (~45%) was used as a cross-check. No single authoritative source pins down which specific technology a real system would use -- reported as a range."
     },
     {
       "id": "rectenna",
       "label": "Rectenna",
       "kind": "fixedFraction",
-      "lossFraction": 0.11,
-      "basis": "illustrative",
-      "note": "Placeholder rectenna conversion loss (11%). Real demonstrated rectenna conversion efficiency can exceed 80-90% at microwave frequencies; this figure is not yet tied to a cited design."
+      "lossFraction": 0.13,
+      "basis": "grounded",
+      "note": "William C. Brown's own historical demonstrations: 84% at 1.6 km (JPL-Raytheon, 1969-1975), >82% at the 1975 Goldstone demonstration. Modern lab record 90.6% at 2.45 GHz (McSpadden et al.). Caveat: real flight hardware (Caltech's MAPLE demo, January 2023) only achieved ~40% -- a first-generation, mass-constrained flight prototype, not comparable to a purpose-built ground rectenna. This scenario models the ground-rectenna case."
     },
     {
       "id": "gridHandoff",
       "label": "Grid handoff",
       "kind": "fixedFraction",
-      "lossFraction": 0.06,
-      "basis": "illustrative",
-      "note": "Placeholder conditioning and grid-tie loss (6%). Not derived from a specific power-conditioning or interconnection design."
+      "lossFraction": 0.05,
+      "basis": "grounded",
+      "note": "Modern utility-scale grid-tie inverters achieve 95-98% efficiency (up to 99% best-in-class peak); real-world average operation under partial loading typically runs 94-96%. Citation: Solar Power World / grid-tie inverter industry datasheets. This is the best-grounded stage in the whole chain."
     }
   ],
   "controlAssumptions": {
@@ -100,25 +95,26 @@
     "thermalMarginC": 12,
     "relayAlignmentAccuracyPercent": 94,
     "downlinkMode": "adaptive",
-    "note": "This worked example uses the minimum control values the live demo requires before it lets a player advance past each gated step. Tuning controls beyond these minimums improves the collection, thermal, pointing, and conversion stages only slightly -- the beamDivergence stage dominates the outcome regardless of how well those four controls are tuned."
+    "note": "This worked example uses the minimum control values the live demo requires before it lets a player advance past each gated step."
   },
   "computedExample": {
     "capturedMW": 1584,
     "thermaledMW": 1473.12,
-    "mercuryLaserOutputMW": 1340.54,
-    "postMercuryVenusDivergenceW": 555.0,
-    "postRelayPointingW": 521.7,
-    "postVenusEarthDivergenceUW": 96.1,
-    "postMicrowaveConversionUW": 92.3,
-    "postRectennaUW": 82.1,
-    "deliveredUW": 77.2,
-    "endToEndEfficiencyPercent": 4.29e-12,
-    "beamIntegrityPercent": 0.0000389,
-    "note": "Computed by hand from the stages and controlAssumptions above, using the same formulas game.js runs live. Units switch from MW to W to microwatts (UW = µW) across the table because two independent interplanetary diffraction stages compound -- this is the headline Phase 1 finding, not a display bug: a two-hop optical relay at near-term aperture sizes does not deliver a measurable fraction of the captured power."
+    "postSolarToElectricMW": 471.4,
+    "postLaserConversionMW": 150.85,
+    "postBeamDivergenceMW": 53.85,
+    "postReceiverPointingMW": 50.61,
+    "postMicrowaveConversionMW": 40.49,
+    "postRectennaMW": 35.23,
+    "deliveredMW": 33.46,
+    "endToEndEfficiencyPercent": 1.86,
+    "beamIntegrityPercent": 33.56,
+    "note": "Computed by hand using the same formulas game.js runs live, at the typical (1.077 AU) hop distance. Worst-case (1.4 AU) geometry delivers roughly 19.8 MW / 1.10% efficiency -- see failure-scenario.json. This is a dramatically different result from the prior two-hop model (~77 microwatts, ~4x10^-12%): a single hop with a 500m coherent array and a fully-grounded conversion chain closes to a meaningful, non-trivial efficiency, IF the array itself (still a genuine technology breakthrough, not yet demonstrated) is built."
   },
   "notes": [
     "Values are simplified conceptual simulation values except where a stage is explicitly marked basis: grounded.",
     "This file is not intended for real-world engineering or hardware design.",
-    "This file is loaded by game.js at runtime; it is the single source of truth for the loss model shared by the interactive demo and this documentation."
+    "This file is loaded by game.js at runtime; it is the single source of truth for the loss model shared by the interactive demo and this documentation.",
+    "This scenario represents a candidate future architecture requiring specific, named technology advances (see docs/tech-gaps/synthesis.md), not a system that could be built today."
   ]
 }
