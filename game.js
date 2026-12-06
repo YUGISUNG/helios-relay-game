@@ -14,6 +14,7 @@ const canvas = document.querySelector("#sim-canvas");
 let networkMap;
 let orbitPlayer;
 let previewScale = null;
+let blockedLinkMessage = "";
 const defaultResults = new WeakMap();
 const powerNumber = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 3,
@@ -35,11 +36,13 @@ const controlEffects = [
   {
     field: "#effect-alignment",
     stage: "receiverPointing",
+    atGaia: true,
     meaning: "of arriving light collected at Gaia",
   },
   {
     field: "#effect-conversion",
     stage: "microwaveConversion",
+    atGaia: true,
     meaning: "of Gaia’s electricity sent as microwaves",
   },
 ].map((effect) => ({
@@ -551,9 +554,10 @@ function setupWorkspace() {
       resetMission();
     });
   networkMap = createNetworkMap(canvas);
-  orbitPlayer = createOrbitPlayer((factor) => {
-    if (factor === previewScale) return;
+  orbitPlayer = createOrbitPlayer((factor, blocked = "") => {
+    if (factor === previewScale && blocked === blockedLinkMessage) return;
     previewScale = factor;
+    blockedLinkMessage = blocked;
     renderControlEffects();
   });
   const panel = document.querySelector(".simulation-panel");
@@ -668,11 +672,13 @@ function renderControlEffects() {
   const scale = previewScale ?? 1;
   for (const effect of controlEffects) {
     const stage = fullResult.stages.find((row) => row.id === effect.stage);
-    const value = powerNumber.format(stage.outputMW * scale);
+    const stageScale = effect.atGaia && blockedLinkMessage ? 0 : scale;
+    const value = powerNumber.format(stage.outputMW * stageScale);
     effect.element.textContent = `${percentNumber.format(100 * stage.retained)}% ${effect.meaning} · ${value} MW`;
   }
-  const grid = fullResult.deliveredMW * scale;
-  const difference = (fullResult.deliveredMW - defaultGridPower()) * scale;
+  const gridScale = blockedLinkMessage ? 0 : scale;
+  const grid = fullResult.deliveredMW * gridScale;
+  const difference = (fullResult.deliveredMW - defaultGridPower()) * gridScale;
   const roundedDifference = powerNumber.format(Math.abs(difference));
   document.getElementById("effect-grid-value").textContent =
     powerNumber.format(grid) + " MW";
@@ -681,7 +687,7 @@ function renderControlEffects() {
       ? "0 MW change from scenario defaults"
       : `${difference > 0 ? "+" : "−"}${roundedDifference} MW vs. scenario defaults`;
   const zeroReason = document.getElementById("effect-zero");
-  const blockers = [];
+  const blockers = blockedLinkMessage ? [blockedLinkMessage] : [];
   if (state.controls.angle === 90)
     blockers.push(
       "The panels are edge-on to the Sun. Lower the panel angle to collect sunlight.",

@@ -4,6 +4,12 @@ const DAY = 86400000;
 const EPOCH = Date.UTC(2000, 0, 1, 12);
 const RAD = Math.PI / 180;
 const TAU = Math.PI * 2;
+// IAU 2015 Resolution B3, nominal solar radius; IAU 2012 B2, exact AU.
+// https://www.iau.org/static/resolutions/IAU2015_English.pdf#page=7
+const SUN_RADIUS_AU = 695_700 / 149_597_870.7;
+const SUN_DISK_PX = 4.3;
+const SUN_HALO_CLEARANCE_PX = 9;
+const ROUTE_WIDTH_PX = 1.4;
 
 export const MERCURY_REFERENCE_AU = 0.38709927;
 
@@ -71,12 +77,17 @@ function orbitAt(planet, days) {
   // Express the projected ellipse as center + cosineAxis*cos(E) + sineAxis*sin(E).
   const w = (perihelion - node) * RAD,
     o = node * RAD;
-  const ci = Math.cos(inclination * RAD);
+  const ci = Math.cos(inclination * RAD),
+    si = Math.sin(inclination * RAD);
   const pX = Math.cos(w) * Math.cos(o) - Math.sin(w) * Math.sin(o) * ci;
   const pY = Math.cos(w) * Math.sin(o) + Math.sin(w) * Math.cos(o) * ci;
   const qX = -Math.sin(w) * Math.cos(o) - Math.cos(w) * Math.sin(o) * ci;
   const qY = -Math.sin(w) * Math.sin(o) + Math.cos(w) * Math.cos(o) * ci;
+  const pZ = Math.sin(w) * si,
+    qZ = Math.cos(w) * si;
   const b = a * Math.sqrt(1 - e * e);
+  const xOrbital = a * (Math.cos(eccentricAnomaly) - e);
+  const yOrbital = b * Math.sin(eccentricAnomaly);
   return {
     centerX: -a * e * pX,
     centerY: -a * e * pY,
@@ -84,13 +95,48 @@ function orbitAt(planet, days) {
     cosY: a * pY,
     sinX: b * qX,
     sinY: b * qY,
-    angle: eccentricAnomaly,
+    // Heliocentric ecliptic position (AU), including inclination out of the map plane.
+    x: pX * xOrbital + qX * yOrbital,
+    y: pY * xOrbital + qY * yOrbital,
+    z: pZ * xOrbital + qZ * yOrbital,
     distance: a * (1 - e * Math.cos(eccentricAnomaly)),
   };
 }
 
 export function mercurySunDistanceAU(timestampMs) {
   return orbitAt(planets[0], (timestampMs - EPOCH) / DAY).distance;
+}
+
+function sunBlocksLink(a, b) {
+  const dx = b.x - a.x,
+    dy = b.y - a.y,
+    dz = b.z - a.z;
+  const lengthSquared = dx * dx + dy * dy + dz * dz;
+  // Restrict the nearest point to the segment between the host planets.
+  const t = Math.max(
+    0,
+    Math.min(1, -(a.x * dx + a.y * dy + a.z * dz) / lengthSquared),
+  );
+  const x = a.x + t * dx,
+    y = a.y + t * dy,
+    z = a.z + t * dz;
+  return x * x + y * y + z * z <= SUN_RADIUS_AU * SUN_RADIUS_AU;
+}
+
+export function solarLinkState(timestampMs, route) {
+  const days = (timestampMs - EPOCH) / DAY;
+  const mercury = orbitAt(planets[0], days),
+    earth = orbitAt(planets[2], days);
+  if (route !== "venus")
+    return {
+      firstBlocked: sunBlocksLink(mercury, earth),
+      secondBlocked: false,
+    };
+  const venus = orbitAt(planets[1], days);
+  return {
+    firstBlocked: sunBlocksLink(mercury, venus),
+    secondBlocked: sunBlocksLink(venus, earth),
+  };
 }
 
 function circle(ctx, x, y, radius, fill) {
@@ -173,13 +219,11 @@ export function orbitSceneGeometry(width, height, timestampMs, route) {
   const days = (timestampMs - EPOCH) / DAY;
   const bodies = planets.map((planet) => {
     const orbit = orbitAt(planet, days);
-    const c = Math.cos(orbit.angle),
-      s = Math.sin(orbit.angle);
     return {
       name: planet.name,
       orbit,
-      x: cx + scale * (orbit.centerX + orbit.cosX * c + orbit.sinX * s),
-      y: cy - scale * (orbit.centerY + orbit.cosY * c + orbit.sinY * s),
+      x: cx + scale * orbit.x,
+      y: cy - scale * orbit.y,
     };
   });
 
@@ -261,12 +305,47 @@ function renderSpacecraft(ctx, craft, x, y) {
   ctx.restore();
 }
 
-export function drawOrbitScene(canvas, timestampMs, route) {
+// The 2-D projection and enlarged local orbits can make a clear link appear
+// to cross the Sun. Leave a visual gap across the illustrated solar disk.
+function appendVisibleSegment(ctx, a, b, cx, cy) {
+  const dx = b.x - a.x,
+    dy = b.y - a.y;
+  const x = a.x - cx,
+    y = a.y - cy;
+  const lengthSquared = dx * dx + dy * dy;
+  const radius = SUN_HALO_CLEARANCE_PX + ROUTE_WIDTH_PX / 2;
+  if (!lengthSquared) return x * x + y * y < radius * radius;
+  const midpoint = -(x * dx + y * dy) / lengthSquared;
+  const nearestX = x + midpoint * dx,
+    nearestY = y + midpoint * dy;
+  const chordSquared =
+    radius * radius - nearestX * nearestX - nearestY * nearestY;
+  if (chordSquared > 0) {
+    const offset = Math.sqrt(chordSquared / lengthSquared);
+    const enter = Math.max(0, midpoint - offset),
+      leave = Math.min(1, midpoint + offset);
+    if (enter < leave) {
+      if (enter > 0) ctx.lineTo(a.x + enter * dx, a.y + enter * dy);
+      ctx.moveTo(a.x + leave * dx, a.y + leave * dy);
+      if (leave < 1) ctx.lineTo(b.x, b.y);
+      return true;
+    }
+  }
+  ctx.lineTo(b.x, b.y);
+  return false;
+}
+
+export function drawOrbitScene(
+  canvas,
+  timestampMs,
+  route,
+  linkState = solarLinkState(timestampMs, route),
+) {
   const width = canvas.clientWidth,
     height = canvas.clientHeight;
-  if (!width || !height) return;
+  if (!width || !height) return { projectedOverlap: false };
   const ctx = canvas.getContext("2d");
-  if (!ctx) return;
+  if (!ctx) return { projectedOverlap: false };
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const pixelWidth = Math.round(width * dpr),
     pixelHeight = Math.round(height * dpr);
@@ -311,21 +390,27 @@ export function drawOrbitScene(canvas, timestampMs, route) {
     ctx.stroke();
   }
 
-  ctx.beginPath();
-  ctx.moveTo(spacecraft[0].x, spacecraft[0].y);
-  for (let i = 1; i < spacecraft.length; i++)
-    ctx.lineTo(spacecraft[i].x, spacecraft[i].y);
-  ctx.strokeStyle = "#a9ddd1";
-  ctx.lineWidth = 1.4;
-  ctx.setLineDash([3, 4]);
-  ctx.stroke();
-  ctx.setLineDash([]);
+  let projectedOverlap = false;
+  if (!linkState.firstBlocked) {
+    const activeCount = linkState.secondBlocked ? 2 : spacecraft.length;
+    ctx.beginPath();
+    ctx.moveTo(spacecraft[0].x, spacecraft[0].y);
+    for (let i = 1; i < activeCount; i++) {
+      if (appendVisibleSegment(ctx, spacecraft[i - 1], spacecraft[i], cx, cy))
+        projectedOverlap = true;
+    }
+    ctx.strokeStyle = "#a9ddd1";
+    ctx.lineWidth = ROUTE_WIDTH_PX;
+    ctx.setLineDash([3, 4]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
 
   const solarGlow = ctx.createRadialGradient(cx, cy, 2, cx, cy, 13);
   solarGlow.addColorStop(0, "#ffd789cc");
   solarGlow.addColorStop(1, "#ec914900");
   circle(ctx, cx, cy, 13, solarGlow);
-  circle(ctx, cx, cy, 4.3, "#ffdd9a");
+  circle(ctx, cx, cy, SUN_DISK_PX, "#ffdd9a");
   for (const [index, point] of bodies.entries()) {
     circle(ctx, point.x, point.y, 5.1, "#0b1721");
     circle(ctx, point.x, point.y, 3.9, planets[index].color);
@@ -357,4 +442,5 @@ export function drawOrbitScene(canvas, timestampMs, route) {
       ctx.fillText(craft.label, labelX, y + 18);
     }
   }
+  return { projectedOverlap };
 }

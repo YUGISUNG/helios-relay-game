@@ -1,6 +1,7 @@
 import {
   drawOrbitScene,
   mercurySunDistanceAU,
+  solarLinkState,
   MERCURY_REFERENCE_AU,
 } from "./orbit-scene.js";
 
@@ -31,6 +32,7 @@ const panelMarkup = `
   <div id="orbit-body">
     <canvas id="orbit-scene" role="img" width="360" height="198" aria-label="Spacecraft orbits and planetary rotation" aria-describedby="orbit-map-key"></canvas>
     <p id="orbit-map-key"><span class="orbit-map-line" aria-hidden="true"></span>Laser link between spacecraft. Local orbits are enlarged.</p>
+    <p id="orbit-link-status" role="status" aria-live="polite" aria-atomic="true"></p>
     <div class="orbit-content">
       <div class="orbit-toolbar">
         <button type="button" id="orbit-play">Play</button>
@@ -55,6 +57,7 @@ const panelMarkup = `
           <path class="orbit-line" vector-effect="non-scaling-stroke"></path>
           <path class="orbit-default" vector-effect="non-scaling-stroke"></path>
           <line class="orbit-cursor" y1="0" y2="32"></line>
+          <circle id="orbit-grid-marker" r="2.1"></circle>
         </svg>
         <div class="orbit-legend"><span>Current settings</span><span>Scenario defaults</span></div>
       </div>
@@ -66,13 +69,90 @@ const panelMarkup = `
       <details class="orbit-key">
         <summary>What do the MW readings mean?</summary>
         <p>Helios takes in sunlight and sends laser light. The Venus relay receives and sends laser light. Gaia receives laser light and sends microwaves. The ground station receives microwaves and supplies electricity to the grid.</p>
+        <p>The graph samples sunlight daily and checks each hour for solar blockages. It refines the start and end of any blockage it finds. The dot and station readings use the selected time.</p>
       </details>
-      <p class="orbit-assumptions">Power varies with sunlight at Mercury. The estimate assumes a clear path between spacecraft, even when the Sun appears to cross the line on this map.</p>
+      <p class="orbit-assumptions">Power varies with sunlight at Mercury. A transmitter pauses when the Sun blocks its link. The preview uses the planets’ positions to check each path.</p>
     </div>
   </div>`;
 
 function sunlightScale(timestamp) {
   return (MERCURY_REFERENCE_AU / mercurySunDistanceAU(timestamp)) ** 2;
+}
+
+function playbackStart() {
+  const at = new URLSearchParams(window.location.search).get("at") ?? "";
+  // Match and round-trip the UTC components. Date.parse alone accepts February 30.
+  const iso = /^(\d{4}-\d\d-\d\dT\d\d:\d\d)(?::(\d\d)(?:\.(\d{1,3}))?)?Z$/.exec(
+    at,
+  );
+  if (iso) {
+    const expected =
+      iso[1] +
+      ":" +
+      (iso[2] ?? "00") +
+      "." +
+      (iso[3] ?? "").padEnd(3, "0") +
+      "Z";
+    const instant = new Date(expected);
+    if (
+      instant.getTime() >= Date.UTC(1800, 0, 1) &&
+      instant.getTime() <= Date.UTC(2045, 0, 1) &&
+      instant.toISOString() === expected
+    )
+      return instant;
+  }
+  const today = new Date();
+  today.setUTCHours(0, 0, 0, 0);
+  return today;
+}
+
+function routeIsBlocked(state) {
+  return state.firstBlocked || state.secondBlocked;
+}
+
+function obstructionMessage(route, state) {
+  if (!routeIsBlocked(state)) return "";
+  let hop = "Helios → Gaia";
+  if (route === "venus") {
+    if (state.firstBlocked && state.secondBlocked)
+      hop = "both Helios → Venus relay and Venus relay → Gaia";
+    else
+      hop = state.firstBlocked ? "Helios → Venus relay" : "Venus relay → Gaia";
+  }
+  return "The Sun blocks " + hop + ". Grid delivery pauses.";
+}
+
+function blockedAt(start, day, route) {
+  return routeIsBlocked(solarLinkState(start + day * DAY, route));
+}
+
+// Hourly samples bracket an outage edge. Bisect so the plot steps down at
+// the modeled transition rather than sloping across six or twelve hours.
+function transitionDay(start, route, left, right, leftBlocked) {
+  while ((right - left) * DAY > 1) {
+    const midpoint = (left + right) / 2;
+    if (blockedAt(start, midpoint, route) === leftBlocked) left = midpoint;
+    else right = midpoint;
+  }
+  return (left + right) / 2;
+}
+
+function forecastOutages(start, endDay, route) {
+  const outages = [];
+  let begin = blockedAt(start, 0, route) ? 0 : null;
+  for (let hour = 1; hour <= 24 * endDay; hour++) {
+    const day = hour / 24;
+    const blocked = blockedAt(start, day, route);
+    if (blocked === (begin !== null)) continue;
+    const edge = transitionDay(start, route, (hour - 1) / 24, day, !blocked);
+    if (blocked) begin = edge;
+    else {
+      outages.push([begin, edge]);
+      begin = null;
+    }
+  }
+  if (begin !== null) outages.push([begin, endDay]);
+  return outages;
 }
 
 function row(label, incoming, outgoing) {
@@ -99,15 +179,18 @@ export function createOrbitPlayer(onPreviewScale = () => {}) {
     dock = find("dock"),
     close = find("close");
   const routeName = find("route"),
-    limits = find("limits");
+    limits = find("limits"),
+    linkStatus = find("link-status"),
+    gridMarker = find("grid-marker");
   const table = panel.querySelector("tbody");
   const line = panel.querySelector(".orbit-line"),
     referenceLine = panel.querySelector(".orbit-default"),
     area = panel.querySelector(".orbit-area");
   const cursor = panel.querySelector(".orbit-cursor");
-  const midnight = new Date();
-  midnight.setUTCHours(0, 0, 0, 0);
-  const start = midnight.getTime();
+  const initialDate = playbackStart();
+  const start = initialDate.getTime();
+  const forecastCache = new Map();
+  let forecast;
   let days = 0,
     endDay = 0,
     transfer = null,
@@ -125,24 +208,54 @@ export function createOrbitPlayer(onPreviewScale = () => {}) {
     const end = new Date(start);
     end.setUTCFullYear(end.getUTCFullYear() + Number(years.value));
     // A span starting on leap day ends on the last February day in a non-leap year.
-    if (end.getUTCMonth() !== midnight.getUTCMonth()) end.setUTCDate(0);
+    if (end.getUTCMonth() !== initialDate.getUTCMonth()) end.setUTCDate(0);
     endDay = (end.getTime() - start) / DAY;
     time.max = String(endDay);
     days = Math.min(days, endDay);
-    const samples = Array.from({ length: endDay + 1 }, (_, i) =>
-      sunlightScale(start + i * DAY),
-    );
-    minimum = Math.min(...samples);
-    maximum = Math.max(...samples);
-    // Every slider changes the amplitude, but the season's shape depends only
-    // on the dates. Keep those points when the user drags a control.
+  }
+
+  function prepareForecast() {
+    const key = transfer.route + "/" + endDay;
+    if (forecast?.key === key) return;
+    forecast = forecastCache.get(key);
+    if (!forecast) {
+      const sunlight = Array.from({ length: endDay + 1 }, (_, i) =>
+        sunlightScale(start + i * DAY),
+      );
+      forecast = {
+        key,
+        sunlight,
+        outages: forecastOutages(start, endDay, transfer.route),
+      };
+      forecastCache.set(key, forecast);
+    }
+    buildChartShape();
+  }
+
+  function buildChartShape() {
+    const { sunlight, outages } = forecast;
+    const samples = sunlight.map((factor, day) => [
+      day,
+      outages.some(([begin, end]) => day >= begin && day <= end) ? 0 : factor,
+    ]);
+    for (const [begin, end] of outages) {
+      if (begin > 0)
+        samples.push([begin, sunlightScale(start + begin * DAY)], [begin, 0]);
+      if (end < endDay)
+        samples.push([end, 0], [end, sunlightScale(start + end * DAY)]);
+    }
+    samples.sort(([a], [b]) => a - b);
+    const factors = samples.map(([, factor]) => factor);
+    minimum = Math.min(...factors);
+    maximum = Math.max(...factors);
     chartShape =
       "M" +
       samples
-        .map((value, i) => {
-          const x = (CHART_WIDTH * i) / endDay;
-          const y = CHART_HEIGHT - 1 - ((CHART_HEIGHT - 3) * value) / maximum;
-          return x.toFixed(2) + "," + y.toFixed(2);
+        .map(([day, factor]) => {
+          const x = (CHART_WIDTH * day) / endDay;
+          const y =
+            CHART_HEIGHT - 1 - ((CHART_HEIGHT - 3) * factor) / (maximum || 1);
+          return x.toFixed(4) + "," + y.toFixed(2);
         })
         .join(" L");
     delete line.dataset.flat;
@@ -150,8 +263,27 @@ export function createOrbitPlayer(onPreviewScale = () => {}) {
     area.setAttribute("d", chartShape + " V31 H0 Z");
   }
 
+  function includeObservedOutage() {
+    // A grazing event can fit between two hourly samples. If the selected
+    // instant catches one, bracket it from the neighboring clear samples.
+    if (forecast.outages.some(([begin, end]) => days >= begin && days <= end))
+      return;
+    const left = Math.floor(days * 24) / 24,
+      right = Math.ceil(days * 24) / 24;
+    const begin = blockedAt(start, left, transfer.route)
+      ? left
+      : transitionDay(start, transfer.route, left, days, false);
+    const end = blockedAt(start, right, transfer.route)
+      ? right
+      : transitionDay(start, transfer.route, days, right, true);
+    forecast.outages.push([begin, end]);
+    buildChartShape();
+    drawTrace();
+  }
+
   function drawTrace() {
     if (!transfer) return;
+    prepareForecast();
     const grid = transfer.deliveredMW;
     const ceiling = Math.max(grid, defaultGridMW);
     // Scale each cached seasonal curve about the same zero-MW baseline.
@@ -204,6 +336,15 @@ export function createOrbitPlayer(onPreviewScale = () => {}) {
       (element) => ({
         element,
         power: values.get(element.dataset.orbitStage),
+        // The Sun powers Helios even when its transmitter has to pause.
+        hop:
+          element.dataset.orbitStage === "collectionGap"
+            ? 0
+            : ["mercuryLaser", "venusCapture"].includes(
+                  element.dataset.orbitStage,
+                )
+              ? 1
+              : 2,
       }),
     );
   }
@@ -212,6 +353,9 @@ export function createOrbitPlayer(onPreviewScale = () => {}) {
     if (panel.hidden || !transfer) return;
     const timestamp = start + days * DAY;
     const factor = sunlightScale(timestamp);
+    const state = solarLinkState(timestamp, transfer.route);
+    const blocked = routeIsBlocked(state);
+    if (blocked) includeObservedOutage();
     const instant = new Date(timestamp);
     date.dateTime = instant.toISOString();
     const dateText =
@@ -226,13 +370,36 @@ export function createOrbitPlayer(onPreviewScale = () => {}) {
     const x = String((CHART_WIDTH * days) / endDay);
     cursor.setAttribute("x1", x);
     cursor.setAttribute("x2", x);
-    for (const { element, power } of readings) {
-      const mw = power * factor;
+    const ceiling = Math.max(defaultGridMW, transfer.deliveredMW) * maximum;
+    const gridFraction =
+      !blocked && ceiling ? (factor * transfer.deliveredMW) / ceiling : 0;
+    gridMarker.setAttribute("cx", x);
+    gridMarker.setAttribute(
+      "cy",
+      String(CHART_HEIGHT - 1 - (CHART_HEIGHT - 3) * gridFraction),
+    );
+    for (const { element, power, hop } of readings) {
+      const paused =
+        (hop >= 1 && state.firstBlocked) || (hop >= 2 && state.secondBlocked);
+      const mw = paused ? 0 : power * factor;
       element.dataset.mw = String(mw);
       element.textContent = mwLabel.format(mw);
     }
-    if (!body.hidden) drawOrbitScene(scene, timestamp, transfer.route);
-    onPreviewScale(factor);
+    const overlap =
+      !body.hidden &&
+      drawOrbitScene(scene, timestamp, transfer.route, state).projectedOverlap;
+    const blockedMessage = obstructionMessage(transfer.route, state);
+    const status = blocked ? "blocked" : overlap ? "projection" : "clear";
+    const message =
+      blockedMessage ||
+      (overlap
+        ? "The link looks close to the Sun in this flat view. The light passes clear of the Sun in space."
+        : "The route is clear of the Sun.");
+    if (linkStatus.textContent !== message) {
+      linkStatus.dataset.state = status;
+      linkStatus.textContent = message;
+    }
+    onPreviewScale(factor, blockedMessage);
   }
 
   function stop() {
@@ -264,7 +431,7 @@ export function createOrbitPlayer(onPreviewScale = () => {}) {
     stop();
     panel.hidden = true;
     open.setAttribute("aria-expanded", "false");
-    onPreviewScale(null);
+    onPreviewScale(null, "");
     open.focus({ preventScroll: true });
   }
 

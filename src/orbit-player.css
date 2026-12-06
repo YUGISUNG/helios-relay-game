@@ -121,6 +121,26 @@
   font-size: 0.7rem;
   line-height: 1.35;
 }
+#orbit-link-status {
+  margin: 0;
+  padding: 5px 12px 5px 10px;
+  border-inline-start: 2px solid #80c7bb;
+  background: #11252b;
+  color: #c6e0dd;
+  font-size: 0.73rem;
+  line-height: 1.35;
+}
+#orbit-link-status[data-state="blocked"] {
+  border-color: #ffc384;
+  background: #302519;
+  color: #ffdbad;
+}
+#orbit-grid-marker {
+  fill: #fff2d2;
+  stroke: #19393c;
+  stroke-width: 0.9;
+  vector-effect: non-scaling-stroke;
+}
 .orbit-map-line {
   flex: 0 0 15px;
   border-top: 2px dashed #a9ddd1;

@@ -17,4 +17,4 @@ The baseline uses 15° incidence, radiator setting 80, zero alignment offset and
 
 The degraded case lowers Earth capture, receiver conversion and downlink capture. The improved case raises solar conversion, optical conversion, Earth capture, receiver conversion and ground-link capture. Neither is an observed operating condition or technology forecast.
 
-The model excludes eclipses, solar conjunction, propagation dynamics, thermal balance, storage, degradation, duty cycle, structural limits, availability and economics. It should be used to ask what evidence is missing, not to certify an architecture.
+Orbit playback includes a solar-disk obstruction check between the host planets. The steady-state budget assumes open links. Both omit local spacecraft eclipses, propagation delays, thermal balance, storage, degradation, hardware availability and economics. It should be used to ask what evidence is missing, not to certify an architecture.

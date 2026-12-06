@@ -3,6 +3,11 @@ import { test, expect } from "@playwright/test";
 const stage = (page, id) =>
   page.locator(`#orbit-panel [data-orbit-stage="${id}"]`);
 
+test.beforeEach(async ({ page }) => {
+  // Slider and playback comparisons use a clear link at day 0 and day 45.
+  await page.clock.setFixedTime(new Date("2027-01-01T00:00:00Z"));
+});
+
 async function openSimulator(page) {
   await page.goto("/");
   await page.waitForFunction(() => Boolean(window.helios?.snapshot()));

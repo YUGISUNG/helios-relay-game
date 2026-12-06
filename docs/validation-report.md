@@ -8,7 +8,7 @@ Validation covers the software's arithmetic, integration and browser behavior. I
 |---|---|
 | Node model tests | 17 passed |
 | Recovered Python tests | 22 passed |
-| Edge browser integration tests | 19 passed |
+| Edge browser integration tests | 24 passed |
 | Static build | Completed; packaged app served successfully under `/dist/` |
 | Normal-run browser console and asset requests | No errors in the full-mission test |
 | Source whitespace check | Passed for project code; upstream vendor formatting and recovered Markdown hard breaks excluded |
@@ -22,6 +22,8 @@ The network-map checks cover both route layouts, power readings during the missi
 The tooltip checks cover all six simulation settings, keyboard access to map objects and calculation stages, and touch use at a 390 px viewport. Reading or dismissing help preserved the mission settings and progress.
 
 The orbit renderer check follows the two spacecraft on the direct route and all three on the Venus route. It compares each drawn laser endpoint with the spacecraft on its local track as the date changes.
+
+The solar visibility checks include the apparent direct crossing on April 29, 2027, an alignment with both stations on the same side of the Sun, and a blocked hop on each of the direct and Venus routes. During an interruption, the station table, grid chart and control readouts must agree. The checks also confirm power returns when the path clears.
 
 The playback checks change every control while the timeline is paused, compare the MW at each stop with the model at the selected date, and change the route without losing the date. They also cover moving a slider during playback, pausing in a hidden tab, replaying from the end, and using the controls with the orbit window minimized on a phone-sized screen.
 
