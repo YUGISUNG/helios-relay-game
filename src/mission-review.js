@@ -1,4 +1,4 @@
-import { MAX_COLLECTOR_AREA_M2 } from "./model.js";
+import { MAX_COLLECTOR_AREA_M2, MAX_COLLECTOR_COUNT } from "./model.js";
 
 const number = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
 const wholeArea = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
@@ -19,7 +19,7 @@ function power(mw) {
 
 export function createMissionReview(
   root,
-  { onArea, onCapture, onTechnology, onOrbits },
+  { onArea, onCapture, onCollectorCount, onTechnology, onOrbits },
 ) {
   root.setAttribute("aria-labelledby", "review-overview-title");
   root.innerHTML = `
@@ -34,15 +34,27 @@ export function createMissionReview(
         <div><dt>Electricity at the grid</dt><dd id="review-grid"></dd></div>
       </dl>
     </div>
+    <section class="review-swarm" aria-labelledby="review-swarm-title">
+      <div class="review-swarm-field">
+        <h3 id="review-swarm-title">Mercury collector swarm</h3>
+        <label for="review-collector-count">Number of satellites</label>
+        <input class="review-number" type="number" id="review-collector-count" min="1" max="${MAX_COLLECTOR_COUNT}" step="1" required aria-describedby="review-swarm-help review-count-error">
+        <p class="review-error" id="review-count-error" hidden></p>
+      </div>
+      <div class="review-swarm-result">
+        <p id="review-per-satellite" aria-live="polite" aria-atomic="true"></p>
+        <p id="review-swarm-help">Each satellite gets an equal share of the total collecting area. With the same sunlight and losses, changing the count alone leaves grid power unchanged.</p>
+      </div>
+    </section>
     <details id="review-collector" class="review-disclosure">
-      <summary><span>Collector size and assumptions</span><small id="review-size"></small></summary>
+      <summary><span>Total collecting area and assumptions</span><small id="review-size"></small></summary>
       <div class="review-body">
         <div class="review-inputs">
           <section>
-            <h3>How large is the collector?</h3>
-            <label for="review-area">Light-collecting area (m²)</label>
+            <h3>How much area collects sunlight?</h3>
+            <label for="review-area">Total light-collecting area (m²)</label>
             <input class="review-number" type="number" id="review-area" min="0" max="${MAX_COLLECTOR_AREA_M2}" step="any" required aria-describedby="review-area-help review-area-error">
-            <p id="review-area-help">Area facing the Sun before tilt is applied. How much of the deployed structure would be covered with working cells remains unknown.</p>
+            <p id="review-area-help">Combined collecting area on all Mercury satellites, before tilt is applied. The simulator assumes all satellites are operating.</p>
             <p class="review-error" id="review-area-error" hidden></p>
             <p id="review-scale"></p>
           </section>
@@ -56,7 +68,7 @@ export function createMissionReview(
           </section>
         </div>
         <section class="review-comparison">
-          <div><h3>Where would the same collector generate more?</h3>
+          <div><h3>Where would the same collecting area generate more?</h3>
             <p><span id="review-location-ratio"></span> The map follows the mission from Mercury.</p>
           </div>
           <div class="review-location">
@@ -65,8 +77,8 @@ export function createMissionReview(
           </div>
           <dl class="review-compare-results">
             <div><dt>Sunlight per square metre</dt><dd id="review-location-flux"></dd></div>
-            <div><dt>Sunlight on face-on collector</dt><dd id="review-location-sun"></dd></div>
-            <div><dt>Calculated electricity at collector</dt><dd id="review-location-electric"></dd></div>
+            <div><dt>Sunlight on face-on panels</dt><dd id="review-location-sun"></dd></div>
+            <div><dt>Electricity from all panels</dt><dd id="review-location-electric"></dd></div>
           </dl>
         </section>
         <details class="review-notes"><summary>Show the calculation and evidence</summary>
@@ -74,7 +86,7 @@ export function createMissionReview(
             <div><dt>Measured</dt><dd id="review-measured"></dd></div>
             <div><dt>Calculated</dt><dd id="review-math"></dd></div>
             <div><dt>Assumed</dt><dd id="review-assumptions"></dd></div>
-            <div><dt>Unknown</dt><dd>Array temperature, deployed mass, actual link capture, delivered electricity and lifecycle cost for a Helios spacecraft.</dd></div>
+            <div><dt>Unknown</dt><dd>Array temperature, deployed mass, actual link capture, delivered electricity and lifecycle cost for the swarm.</dd></div>
           </dl><p><a href="${nasaSolar}" target="_blank" rel="noopener noreferrer">NASA solar irradiance measurements</a> · <a href="docs/mathematical-model.md" target="_blank" rel="noopener noreferrer">Helios model equations</a></p></div>
         </details>
         <details class="review-notes"><summary>What would the next investment test?</summary>
@@ -93,6 +105,7 @@ export function createMissionReview(
     byId(id).textContent = value;
   };
   const area = byId("area");
+  const count = byId("collector-count");
   const capture = byId("capture");
   const location = byId("location");
   let result;
@@ -104,8 +117,10 @@ export function createMissionReview(
       error.hidden = valid;
       field.setAttribute("aria-invalid", String(!valid));
       if (valid) commit(field.valueAsNumber);
-      else
-        error.textContent = `Enter a value from 0 to ${number.format(Number(field.max))}. The figures above use your last valid entry.`;
+      else {
+        const kind = field.step === "1" ? "a whole number" : "a value";
+        error.textContent = `Enter ${kind} from ${field.min} to ${number.format(Number(field.max))}. The figures use your last valid entry.`;
+      }
     });
     field.addEventListener("blur", () => {
       field.value = restore();
@@ -117,6 +132,9 @@ export function createMissionReview(
   const displayArea = () =>
     String(Number(result.collector.areaM2.toPrecision(15)));
   edit(area, byId("area-error"), onArea, displayArea);
+  edit(count, byId("count-error"), onCollectorCount, () =>
+    String(result.collector.collectorCount),
+  );
   edit(
     capture,
     byId("capture-error"),
@@ -156,6 +174,11 @@ export function createMissionReview(
       ).retained;
       const solar = result.scenarioInputs.efficiencies.solarToElectric;
       if (document.activeElement !== area) area.value = displayArea();
+      if (document.activeElement !== count) count.value = c.collectorCount;
+      const side = number.format(Math.sqrt(c.areaPerSatelliteM2));
+      const perSatellite = `${number.format(c.areaPerSatelliteM2)} m² per satellite · equivalent to a square ${side} m on each side.`;
+      if (byId("per-satellite").textContent !== perSatellite)
+        write("per-satellite", perSatellite);
       if (document.activeElement !== capture)
         capture.value = Number((c.spaceCapture * 100).toPrecision(15));
       write(
@@ -173,7 +196,7 @@ export function createMissionReview(
       write("grid", power(result.deliveredMW));
       write(
         "scale",
-        `The selected area is equivalent to a square ${number.format(Math.sqrt(c.areaM2))} m on each side. This scenario starts at about ${wholeArea.format(c.referenceAreaM2)} m².`,
+        `The combined area is equivalent to a square ${number.format(Math.sqrt(c.areaM2))} m on each side. This scenario starts at about ${wholeArea.format(c.referenceAreaM2)} m².`,
       );
       write(
         "sensitivity",

@@ -1,4 +1,8 @@
-import { drawOrbitScene, solarLinkState } from "./orbit-scene.js";
+import {
+  drawOrbitScene,
+  orbitRouteLabels,
+  solarLinkState,
+} from "./orbit-scene.js";
 
 import {
   forecastRoute,
@@ -33,7 +37,7 @@ const panelMarkup = `
   </header>
   <div id="orbit-body">
     <canvas id="orbit-scene" role="img" width="360" height="198" aria-label="Spacecraft orbits and planetary rotation" aria-describedby="orbit-map-key"></canvas>
-    <p id="orbit-map-key"><span class="orbit-map-line" aria-hidden="true"></span>Laser link between spacecraft. Local orbits are enlarged.</p>
+    <p id="orbit-map-key"><span class="orbit-map-line" aria-hidden="true"></span><span id="orbit-key-text"></span></p>
     <p id="orbit-link-status" role="status" aria-live="polite" aria-atomic="true"></p>
     <div class="orbit-content">
       <div class="orbit-toolbar">
@@ -314,20 +318,23 @@ export function createOrbitPlayer(onPreviewScale = () => {}) {
       " MW";
   }
 
-  function setTable(result, routeChanged) {
+  function setTable(result, layoutChanged) {
     const via = result.route === "venus";
-    if (routeChanged) {
-      routeName.textContent = via
-        ? "Helios → Venus relay → Gaia"
-        : "Helios → Gaia";
-      scene.setAttribute(
-        "aria-label",
-        via
-          ? "Helios orbits Mercury and sends laser light to the relay orbiting Venus. The relay sends it to Gaia orbiting Earth. The dials show each planet’s spin."
-          : "Helios orbits Mercury and sends laser light directly to Gaia orbiting Earth. The dials show each planet’s spin.",
-      );
+    if (layoutChanged) {
+      const count = result.collector.collectorCount ?? 1;
+      const labels = orbitRouteLabels(result.route, count);
+      routeName.textContent = labels.route;
+      scene.setAttribute("aria-label", labels.description);
+      find("key-text").textContent =
+        count > 1
+          ? "Sample collectors on an enlarged orbit. The link carries their combined modeled power."
+          : "Laser link between spacecraft. Local orbits are enlarged.";
       table.innerHTML =
-        row("Helios", "collectionGap", "mercuryLaser") +
+        row(
+          count > 1 ? "Helios swarm" : "Helios",
+          "collectionGap",
+          "mercuryLaser",
+        ) +
         (via ? row("Venus relay", "venusCapture", "venusRetransmit") : "") +
         row("Gaia", "receiverPointing", "microwaveConversion") +
         row("Ground → grid", "downlinkCapture", "gridHandoff");
@@ -390,7 +397,13 @@ export function createOrbitPlayer(onPreviewScale = () => {}) {
     }
     const overlap =
       !body.hidden &&
-      drawOrbitScene(scene, timestamp, transfer.route, state).projectedOverlap;
+      drawOrbitScene(
+        scene,
+        timestamp,
+        transfer.route,
+        state,
+        transfer.collector.collectorCount,
+      ).projectedOverlap;
     const blockedMessage = obstructionMessage(transfer.route, state);
     const status = blocked ? "blocked" : overlap ? "projection" : "clear";
     const message =
@@ -521,9 +534,11 @@ export function createOrbitPlayer(onPreviewScale = () => {}) {
     update(result, scenarioDefaultMW = result.deliveredMW, comparisonPowers) {
       routePowers = comparisonPowers;
       defaultGridMW = scenarioDefaultMW;
-      const routeChanged = transfer?.route !== result.route;
+      const layoutChanged =
+        transfer?.route !== result.route ||
+        transfer?.collector.collectorCount !== result.collector.collectorCount;
       transfer = result;
-      setTable(result, routeChanged);
+      setTable(result, layoutChanged);
       if (!panel.hidden) {
         drawTrace();
         renderAvailability();

@@ -211,6 +211,15 @@ const missions = [
   },
 ];
 
+function pointOnTrack(track, phase) {
+  const u = track.rx * Math.cos(phase),
+    v = track.ry * Math.sin(phase);
+  return {
+    x: track.cx + u * Math.cos(track.tilt) - v * Math.sin(track.tilt),
+    y: track.cy + u * Math.sin(track.tilt) + v * Math.cos(track.tilt),
+  };
+}
+
 export function orbitSceneGeometry(width, height, timestampMs, route) {
   const detailsWidth = Math.min(145, Math.max(115, width * 0.355));
   const divider = width - detailsWidth;
@@ -240,22 +249,22 @@ export function orbitSceneGeometry(width, height, timestampMs, route) {
     // Use the fractional day, independently of the host planet's rotation.
     const phase =
       RAD * craft.phase - TAU * ((days % craft.period) / craft.period);
-    const u = rx * Math.cos(phase),
-      v = ry * Math.sin(phase);
+    const track = { cx: body.x, cy: body.y, rx, ry, tilt };
     spacecraft.push({
       ...craft,
       host: body.name,
-      track: { cx: body.x, cy: body.y, rx, ry, tilt },
-      x: body.x + u * Math.cos(tilt) - v * Math.sin(tilt),
-      y: body.y + u * Math.sin(tilt) + v * Math.cos(tilt),
+      orbitalPhase: phase,
+      track,
+      ...pointOnTrack(track, phase),
     });
   }
   return { divider, cx, cy, scale, days, bodies, spacecraft };
 }
 
-function renderSpacecraft(ctx, craft, x, y) {
+function renderSpacecraft(ctx, craft, x, y, size = 1) {
   ctx.save();
   ctx.translate(x, y);
+  ctx.scale(size, size);
   // A fixed silhouette makes a craft recognizable regardless of orbital phase.
   ctx.rotate(
     craft.id === "helios" ? -0.28 : craft.id === "venus" ? 0.36 : -0.12,
@@ -338,11 +347,34 @@ function appendVisibleSegment(ctx, a, b, cx, cy) {
   return false;
 }
 
+export function orbitRouteLabels(route, collectorCount = 1) {
+  const swarm = collectorCount > 1;
+  const name = swarm
+    ? "Helios swarm (" + collectorCount.toLocaleString("en-US") + ")"
+    : "Helios";
+  const destination = route === "venus" ? "Venus relay → Gaia" : "Gaia";
+  const description = swarm
+    ? "Representative icons show " +
+      collectorCount.toLocaleString("en-US") +
+      " collectors orbiting Mercury. The line represents their combined power."
+    : "Helios orbits Mercury.";
+  return {
+    route: name + " → " + destination,
+    description:
+      description +
+      (route === "venus"
+        ? " Power travels via the relay orbiting Venus to Gaia orbiting Earth."
+        : " Power travels directly to Gaia orbiting Earth.") +
+      " The dials show each planet’s spin.",
+  };
+}
+
 export function drawOrbitScene(
   canvas,
   timestampMs,
   route,
   linkState = solarLinkState(timestampMs, route),
+  collectorCount = 1,
 ) {
   const width = canvas.clientWidth,
     height = canvas.clientHeight;
@@ -418,8 +450,20 @@ export function drawOrbitScene(
     circle(ctx, point.x, point.y, 5.1, "#0b1721");
     circle(ctx, point.x, point.y, 3.9, planets[index].color);
   }
-  for (const craft of spacecraft)
-    renderSpacecraft(ctx, craft, craft.x, craft.y);
+  for (const craft of spacecraft) {
+    const swarm = craft.id === "helios" && collectorCount > 1;
+    const shown = swarm ? Math.min(3, collectorCount) : 1;
+    // Only the existing aggregate route is simulated. The extra icons illustrate
+    // a few collectors on an enlarged track; no per-satellite position is forecast.
+    for (let i = 1; i < shown; i++) {
+      const point = pointOnTrack(
+        craft.track,
+        craft.orbitalPhase + (TAU * i) / shown,
+      );
+      renderSpacecraft(ctx, craft, point.x, point.y, 0.72);
+    }
+    renderSpacecraft(ctx, craft, craft.x, craft.y, swarm ? 0.85 : 1);
+  }
 
   ctx.fillStyle = "#25343e";
   ctx.fillRect(divider, 8, 1, height - 16);
@@ -442,7 +486,11 @@ export function drawOrbitScene(
     if (craft) {
       renderSpacecraft(ctx, craft, symbolX, y + 15);
       ctx.fillStyle = craft.color;
-      ctx.fillText(craft.label, labelX, y + 18);
+      const name =
+        craft.id === "helios" && collectorCount > 1
+          ? "Helios ×" + collectorCount.toLocaleString("en-US")
+          : craft.label;
+      ctx.fillText(name, labelX, y + 18);
     }
   }
   return { projectedOverlap };

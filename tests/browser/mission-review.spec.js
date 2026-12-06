@@ -52,6 +52,42 @@ test("A reviewer can follow an area change through both routes and export it", a
   expect((await snapshot()).collector.areaM2).toBe(initial.collector.areaM2);
 });
 
+test("The swarm divides the selected area without multiplying grid output", async ({
+  page,
+}) => {
+  await page.goto("/?at=2033-05-01T00:00Z");
+  const count = page.getByRole("spinbutton", { name: "Number of satellites" });
+  const each = page.locator("#review-per-satellite");
+  const snapshot = () => page.evaluate(() => window.helios.snapshot());
+  await expect(count).toHaveValue("2000");
+  await expect(each).toContainText("99.09 m² per satellite");
+  const initial = await snapshot();
+
+  await count.fill("1");
+  await expect(each).toContainText("445.17 m on each side");
+  expect((await snapshot()).deliveredMW).toBe(initial.deliveredMW);
+  await count.fill("0.5");
+  await expect(count).toHaveAttribute("aria-invalid", "true");
+  await expect(page.locator("#review-count-error")).toContainText("whole number");
+  await count.press("Tab");
+  await expect(count).toHaveValue("1");
+
+  await count.fill("100");
+  await page.locator("#review-collector summary").first().click();
+  await page.locator("#review-area").fill("10000");
+  await expect(each).toContainText("100 m² per satellite");
+  await expect(each).toContainText("10 m on each side");
+  await page.locator("#route-select").selectOption("venus");
+  await expect(count).toHaveValue("100");
+  expect((await snapshot()).collector.areaPerSatelliteM2).toBe(100);
+  await page.locator("#auto-start").click();
+  await expect(page.locator("#review-collector-count")).toBeDisabled();
+  expect((await snapshot()).collector.collectorCount).toBe(100);
+  await page.locator("#auto-exit").click();
+  await expect(count).toBeEnabled();
+  await expect(count).toHaveValue("100");
+});
+
 test("A phone user can inspect collector scale directly from the map", async ({
   page,
 }) => {

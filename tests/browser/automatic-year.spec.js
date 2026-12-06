@@ -17,6 +17,7 @@ test("An optional annual run controls the live mission, respects the selected ro
   await page.locator("#primary-action").click();
   await page.locator("#array-angle").fill("24");
   await page.locator("#radiator-extension").fill("72");
+  await page.locator("#review-collector-count").fill("400");
   const before = await snapshot(page);
   const manual = await mission(page);
 
@@ -56,6 +57,8 @@ test("An optional annual run controls the live mission, respects the selected ro
     await readFile(await (await download).path(), "utf8"),
   );
   expect(saved.mode).toBe("automatic-year");
+  expect(saved.collector.collectorCount).toBe(400);
+  expect(saved.collector.areaPerSatelliteM2).toBeCloseTo(saved.collector.areaM2 / 400, 8);
   expect(saved.selectedUTC).toBe(await date.getAttribute("datetime"));
   expect(saved.deliveredMW).toBe(clear.deliveredMW);
   expect(saved.cumulativeMWh).toBeGreaterThan(0);

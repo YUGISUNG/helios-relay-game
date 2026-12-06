@@ -1,4 +1,4 @@
-import { drawOrbitScene } from "./orbit-scene.js";
+import { drawOrbitScene, orbitRouteLabels } from "./orbit-scene.js";
 
 const DAY = 86_400_000;
 const utcDate = new Intl.DateTimeFormat("en-US", {
@@ -109,7 +109,13 @@ export function createAutomaticPlayer(root, { onStart, onFrame, onExit }) {
 
   function draw() {
     if (frame && !document.hidden) {
-      drawOrbitScene(scene, frame.timestamp, frame.result.route, frame);
+      drawOrbitScene(
+        scene,
+        frame.timestamp,
+        frame.result.route,
+        frame,
+        frame.result.collector.collectorCount,
+      );
     }
   }
 
@@ -184,10 +190,12 @@ export function createAutomaticPlayer(root, { onStart, onFrame, onExit }) {
     startButton.setAttribute("aria-expanded", "true");
     playing = true;
     showAt(run.start);
-    el("route").textContent =
-      frame.result.route === "venus"
-        ? "Helios → Venus relay → Gaia"
-        : "Helios → Gaia";
+    const labels = orbitRouteLabels(
+      frame.result.route,
+      frame.result.collector.collectorCount,
+    );
+    el("route").textContent = labels.route;
+    scene.setAttribute("aria-label", labels.description);
     toggle.focus({ preventScroll: true });
     schedule();
   }

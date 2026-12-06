@@ -220,3 +220,46 @@ test("Collector inputs reject invalid numbers and accept zero", () => {
   s.incidentSolarMW = 0;
   near(simulate(s, { areaM2: 100 }).incidentSolarMW, 0.9082667600845942);
 });
+
+test("One collector or a swarm shares a fixed area and power budget", () => {
+  for (const name of ["baseline", "failure", "improved"]) {
+    const scenario = load(name);
+    for (const route of ["direct", "venus"]) {
+      const preset = simulate(scenario, { route });
+      assert.equal(preset.controls.collectorCount, 2000);
+      for (const count of [1, 12, 2000, 10_000]) {
+        const result = simulate(scenario, { route, collectorCount: count });
+        assert.equal(result.collector.collectorCount, count);
+        near(
+          result.collector.areaPerSatelliteM2 * count,
+          preset.collector.areaM2,
+        );
+        assert.deepEqual(result.stages, preset.stages);
+        assert.equal(result.deliveredMW, preset.deliveredMW);
+      }
+    }
+  }
+});
+
+test("Swarm counts survive exports, validate whole units and respect legacy inputs", () => {
+  const scenario = load("baseline");
+  const single = simulate(scenario, { collectorCount: 1 });
+  delete scenario.controls.collectorCount;
+  assert.deepEqual(simulate(scenario).collector, single.collector);
+  for (const collectorCount of [0, -1, 2.5, 10001, null, "2", Infinity])
+    assert.throws(() => simulate(scenario, { collectorCount }), RangeError);
+  const swarm = simulate(scenario, { collectorCount: 40, areaM2: 1750 });
+  assert.equal(swarm.collector.areaPerSatelliteM2, 43.75);
+  assert.equal(
+    simulate(scenario, { collectorCount: 3, areaM2: 0 }).collector
+      .areaPerSatelliteM2,
+    0,
+  );
+  const restored = JSON.parse(JSON.stringify(swarm));
+  assert.deepEqual(simulate(restored.scenarioInputs, restored.controls), swarm);
+  assert.ok(
+    reportMarkdown(swarm).includes("Helios uses 40 collector spacecraft"),
+  );
+  assert.ok(reportMarkdown(swarm).includes("43.75 m²"));
+  assert.ok(reportMarkdown(swarm).includes("1750 m²"));
+});

@@ -21,6 +21,8 @@ Denominator: Incident solar power on the selected collecting area facing the Sun
 
 ## Collector comparison
 
+Helios uses 2000 collector spacecraft with 99.09 m² each. Power figures cover the total collecting area.
+
 The selected collecting area is 198179.66252913975 m². The scenario reference is 198179.7 m².
 
 A face-on collector receives 1361 W/m² near Earth (1 AU), 9082.7 W/m² at the Mercury reference distance (0.38709927 AU). Sunlight in MW = area × flux ÷ 1,000,000.
@@ -61,6 +63,7 @@ The final optical link assumes a capture fraction of 35.000%. Actual grid delive
     "incidentSolarMW": 1800,
     "route": "direct",
     "controls": {
+      "collectorCount": 2000,
       "angle": 15,
       "radiator": 80,
       "alignment": 0,
@@ -133,6 +136,7 @@ The final optical link assumes a capture fraction of 35.000%. Actual grid delive
   },
   "controls": {
     "areaM2": 198179.66252913975,
+    "collectorCount": 2000,
     "spaceCapture": 0.35,
     "angle": 15,
     "radiator": 80,
@@ -151,6 +155,7 @@ The configured fractions retain 0.706196% of incident power. This result describ
 
 - The stage ledger reports instantaneous power at the reference distance. Orbit playback and period estimates use separate time samples.
 - Mission conversion and transmission efficiencies are assumptions. The collector comparison uses the same thermal retention at both locations and does not predict equipment temperature.
+- The collector model divides the total collecting area equally among spacecraft. It gives them identical sunlight, controls and availability. Each spacecraft contributes an equal share of the aggregate output. Individual outages, spacecraft power needs and changes in link capture with swarm size are outside the model.
 - No diffraction, pointing dynamics, eclipses, atmospheric weather, thermal balance, structural design, or cost validation.
 - Spacecraft and Earth are illustrative and not to scale. The Earth inspection backdrop does not relocate the Mercury collector.
 

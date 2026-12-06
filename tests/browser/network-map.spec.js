@@ -10,6 +10,67 @@ async function openNetwork(page) {
   await expect(page.locator("#sim-canvas")).toBeVisible();
 }
 
+test("Swarm illustrations and totals follow the satellite count in all map views", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/?orbits=1&at=2033-05-01T00:00Z");
+  const count = page.locator("#review-collector-count");
+  const card = page.locator("[data-station=collector]");
+  const inset = page.locator("#orbit-scene");
+  await expect(card).toContainText("Helios swarm · 2,000");
+  await expect(inset).toHaveAccessibleName(/2,000 collectors/);
+  // Compare only the spacecraft, excluding the station label above them.
+  async function hardwareImage() {
+    const map = page.locator("#sim-canvas");
+    await map.scrollIntoViewIfNeeded();
+    return map.evaluate(async (canvas) => {
+      await new Promise((done) =>
+        requestAnimationFrame(() => requestAnimationFrame(done)),
+      );
+      const crop = document.createElement("canvas");
+      crop.width = 120;
+      crop.height = 65;
+      crop
+        .getContext("2d")
+        .drawImage(
+          canvas,
+          (186 * canvas.width) / 1280,
+          (213 * canvas.height) / 590,
+          (237 * canvas.width) / 1280,
+          (125 * canvas.height) / 590,
+          0,
+          0,
+          120,
+          65,
+        );
+      return crop.toDataURL();
+    });
+  }
+  const swarmImage = await hardwareImage();
+  await count.fill("1");
+  await expect(card).toContainText("Helios collector");
+  await expect(inset).toHaveAccessibleName(/Helios orbits Mercury/);
+  const singleImage = await hardwareImage();
+  expect(singleImage).not.toBe(swarmImage);
+  await count.fill("2");
+  await expect(card).toContainText("Helios swarm · 2");
+  expect(await hardwareImage()).not.toBe(singleImage);
+  await count.fill("10000");
+  await expect(inset).toHaveAccessibleName(/10,000 collectors/);
+  await expect(page.locator("#orbit-route")).toContainText("10,000");
+  expect(await hardwareImage()).toBe(swarmImage);
+  await page.locator("#orbit-close").click();
+  await page.locator("#route-select").selectOption("venus");
+  await page.locator("#auto-start").click();
+  await expect(page.locator("#auto-route")).toHaveText(
+    "Helios swarm (10,000) → Venus relay → Gaia",
+  );
+  await expect(page.locator("#auto-scene")).toHaveAccessibleName(
+    /10,000 collectors/,
+  );
+});
+
 test("The default network map renders across its canvas and follows the selected route", async ({
   page,
 }) => {

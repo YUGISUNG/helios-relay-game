@@ -169,7 +169,7 @@ export function createAutomaticYear(scenario, controls, route, start) {
     policy:
       "The collector chooses the smallest whole-degree tilt that keeps projected sunlight at or below 3,000 W/m². The radiator setting rises from 60% to 100% as face-on sunlight increases from 6,000 to 14,000 W/m². A blocked hop holds its transmission until the path clears.",
     limitations:
-      "The exposure cap and cooling schedule are illustrative. Panel temperature, actuator delays, storage and equipment faults are outside this model. The selected conversion and reception assumptions remain fixed.",
+      "The exposure cap and cooling schedule are illustrative. Panel temperature, actuator delays, storage and equipment faults are outside this model. All collectors share one set of conditions. The model omits individual spacecraft failures and shadowing, and holds conversion and reception assumptions fixed.",
     source: {
       title:
         "Johns Hopkins APL · MESSENGER Mission Overview (solar-array tilt and fault management)",

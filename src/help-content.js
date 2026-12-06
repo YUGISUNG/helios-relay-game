@@ -3,7 +3,7 @@ export const helpContent = {
   scenario:
     "Choose baseline, higher-loss or improved assumptions for a modeled mission. Present-day technology loads published component ratings and test results. Select your previous mission to return to its settings.",
   architecture:
-    "Choose how Helios sends power to Gaia. The direct route connects the two spacecraft. The Venus route adds a relay spacecraft orbiting Venus. Switching routes keeps your inputs and restarts the mission steps.",
+    "Choose how Helios sends power to Gaia. The direct route connects the Mercury collectors to Gaia in Earth orbit. The Venus route adds a relay spacecraft orbiting Venus. Switching routes keeps your inputs and restarts the mission steps.",
   incidence:
     "This angle measures how far the panels tilt away from facing the Sun. They collect the most sunlight at 0°, half as much at 60°, and none at 90°.",
   radiator:
@@ -28,13 +28,13 @@ export const helpContent = {
 
   sun: "Sunlight supplies the energy for the entire route. The calculation starts with the solar power that would fall on the collector if its panels faced the Sun.",
   mercury:
-    "Helios circles Mercury. Its solar panels turn sunlight into electricity.",
+    "The Helios collectors orbit Mercury. The model adds up the sunlight their panels collect.",
   venus:
     "If you choose the Venus route, a spacecraft orbiting Venus acts as a relay. It receives laser light from Helios and sends the energy onward to Gaia in a new beam.",
   earth:
     "Gaia receives laser light above Earth. It sends the energy the rest of the way as microwaves, which antennas on the ground can pick up.",
   collector:
-    "The solar panels on Helios turn sunlight into electricity. That electricity powers a laser, which makes a beam of light to carry energy to the next spacecraft.",
+    "Each Helios satellite collects sunlight and makes electricity. The map shows the combined power from Mercury and counts each satellite’s collecting area once.",
   relay:
     "The Venus relay turns the laser light it receives into electricity. It uses some of that electricity to power its own laser and send a new beam to Gaia.",
   receiver:
@@ -66,13 +66,13 @@ export const helpContent = {
     "A solid link means the simulation is transferring power between those stations. The moving pulse shows its direction.",
 
   orbitPlayback:
-    "Follow the spacecraft and see how much power each one receives and sends. The window uses your main settings, even while paused. Play or move the date slider to see how changing sunlight and the Sun blocking a link affect power on your chosen route.",
+    "Follow the route and see how much power each station receives and sends. The Mercury reading combines the Helios collectors. The window uses your main settings, even while paused. Play or move the date slider to see how changing sunlight and the Sun blocking a link affect power on your chosen route.",
   orbitFold:
     "Use + to show the orbits and power readings, or − to tuck them away. This changes the window size. Playback and your main settings stay in sync.",
   networkView:
     "View the collector, relays and ground station together. The lines show which links are carrying power in the mission.",
   spacecraftView:
-    "Inspect the collector in 3D. Its solar panels follow the panel incidence setting, and Earth provides a backdrop for this close-up.",
+    "Inspect one illustrative Helios satellite in 3D. Its solar panels follow the panel incidence setting, and Earth provides a backdrop for this close-up.",
   resetView:
     "Restore the starting view of the map or the spacecraft camera. Your mission progress and simulation settings stay in place.",
   zoomIn:

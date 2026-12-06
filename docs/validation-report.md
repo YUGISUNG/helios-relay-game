@@ -6,9 +6,9 @@ Validation covers the software's arithmetic, integration and browser behavior. I
 
 | Check | Result |
 |---|---|
-| Node model and route availability tests | 27 passed |
+| Node model and route availability tests | 29 passed |
 | Recovered Python tests | 22 passed |
-| Edge browser integration tests | 35 passed |
+| Edge browser integration tests | 37 passed |
 | Static build | Completed; packaged app served successfully under `/dist/` |
 | Normal-run browser console and asset requests | No errors in the full-mission test |
 | Source whitespace check | Passed for project code; upstream vendor formatting and recovered Markdown hard breaks excluded |
@@ -32,6 +32,8 @@ The collector checks cover the inferred reference area, zero area, independent c
 The period tests integrate sunlight over the open portions of a route, including a brief obstruction between hourly samples and an interval when both Venus hops are blocked. The five-year browser check compares both displayed route rows against the downloaded JSON. A zero-power input leaves the calculated times of solar blockage intact.
 
 The automatic-year checks cover panel exposure and cooling across the orbit, power during a solar blockage, annual energy, and leap-day playback. Browser checks cover the live controls, route selection, report download, replay on a phone-sized screen and restoration of the previous manual settings.
+
+The swarm checks compare a single collector with multiple satellites sharing the same area on both routes. They cover the network and orbit views, editable satellite count, reports and the automatic year. In the direct baseline from May 2033 to May 2034, 2,000 satellites with 99.09 m² each delivered a modeled average of 4.223 MW. A single collector with the same total area gave the same annual energy under identical assumptions.
 
 ## Observed issues resolved
 

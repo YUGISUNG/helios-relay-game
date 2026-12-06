@@ -1,5 +1,6 @@
 import { MERCURY_REFERENCE_AU } from "./orbit-scene.js";
 
+export const MAX_COLLECTOR_COUNT = 10_000;
 export const EARTH_FLUX_W_M2 = 1361;
 export const MERCURY_FLUX_W_M2 = EARTH_FLUX_W_M2 / MERCURY_REFERENCE_AU ** 2;
 const WATTS_PER_MW = 1e6;
@@ -27,6 +28,7 @@ export const VERSION = "0.1.0";
 export const LIMITATIONS = [
   "The stage ledger reports instantaneous power at the reference distance. Orbit playback and period estimates use separate time samples.",
   "Mission conversion and transmission efficiencies are assumptions. The collector comparison uses the same thermal retention at both locations and does not predict equipment temperature.",
+  "The collector model divides the total collecting area equally among spacecraft. It gives them identical sunlight, controls and availability. Each spacecraft contributes an equal share of the aggregate output. Individual outages, spacecraft power needs and changes in link capture with swarm size are outside the model.",
   "No diffraction, pointing dynamics, eclipses, atmospheric weather, thermal balance, structural design, or cost validation.",
   "Spacecraft and Earth are illustrative and not to scale. The Earth inspection backdrop does not relocate the Mercury collector.",
 ];
@@ -71,6 +73,11 @@ export function validateScenario(s) {
   return s;
 }
 function validateControls(c, s) {
+  if (Object.hasOwn(c ?? {}, "collectorCount")) {
+    number(c.collectorCount, "collectorCount", 1, MAX_COLLECTOR_COUNT);
+    if (!Number.isInteger(c.collectorCount))
+      throw new RangeError("collectorCount must be a whole number");
+  }
   if (Object.hasOwn(c ?? {}, "areaM2"))
     number(c.areaM2, "areaM2", 0, MAX_COLLECTOR_AREA_M2);
   if (Object.hasOwn(c ?? {}, "spaceCapture"))
@@ -94,6 +101,7 @@ export function simulate(s, overrides = {}) {
     "frequency",
     "route",
     "areaM2",
+    "collectorCount",
     "spaceCapture",
   ];
   for (const k of Object.keys(overrides))
@@ -101,6 +109,7 @@ export function simulate(s, overrides = {}) {
   const referenceAreaM2 = referenceCollectorArea(s.incidentSolarMW);
   const c = {
     areaM2: referenceAreaM2,
+    collectorCount: 1,
     spaceCapture: s.efficiencies.spaceCapture,
     ...s.controls,
     ...overrides,
@@ -178,6 +187,8 @@ export function simulate(s, overrides = {}) {
     incidentSolarMW,
     collector: {
       areaM2: c.areaM2,
+      collectorCount: c.collectorCount,
+      areaPerSatelliteM2: c.areaM2 / c.collectorCount,
       referenceAreaM2,
       mercuryReferenceAU: MERCURY_REFERENCE_AU,
       solarFluxMercuryWm2: MERCURY_FLUX_W_M2,
@@ -211,9 +222,12 @@ export function simulate(s, overrides = {}) {
 export function reportMarkdown(r) {
   const f = (n) => n.toFixed(6);
   const collector = r.collector;
+  const count = collector?.collectorCount ?? 1;
   const collectorSection = collector
     ? [
         "## Collector comparison",
+        "",
+        `Helios uses ${count} collector spacecraft with ${(collector.areaPerSatelliteM2 ?? collector.areaM2).toFixed(2)} m² each. Power figures cover the total collecting area.`,
         "",
         `The selected collecting area is ${collector.areaM2} m². The scenario reference is ${collector.referenceAreaM2.toFixed(1)} m².`,
         "",

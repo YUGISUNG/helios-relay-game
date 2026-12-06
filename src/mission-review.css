@@ -83,6 +83,38 @@
 .review-flow > div:last-child dd {
   color: var(--cyan);
 }
+.review-swarm {
+  display: grid;
+  grid-template-columns: minmax(14rem, 1fr) minmax(0, 2fr);
+  align-items: center;
+  gap: 0.65rem 1.3rem;
+  padding: 0.8rem 1.1rem;
+  border-top: 1px solid var(--line);
+}
+.review-swarm-field {
+  display: grid;
+  grid-template-columns: auto minmax(5.5rem, 7rem);
+  align-items: center;
+  justify-content: start;
+  gap: 0.25rem 0.65rem;
+}
+.review-swarm-field h3,
+.review-swarm-field .review-error {
+  grid-column: 1 / -1;
+}
+#mission-review .review-swarm-field input {
+  margin: 0;
+  width: 100%;
+}
+#mission-review #review-per-satellite {
+  color: var(--text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+#mission-review #review-swarm-help {
+  margin-top: 0.2rem;
+  max-width: 74ch;
+}
 .review-disclosure {
   border-top: 1px solid var(--line);
 }
@@ -201,6 +233,7 @@
   }
 }
 @media (max-width: 580px) {
+  .review-swarm,
   .review-inputs,
   .review-milestones,
   .review-comparison {

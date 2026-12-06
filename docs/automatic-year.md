@@ -1,6 +1,6 @@
 # A year of automatic operation
 
-Choose a mission scenario, a collector area and a route, then start the one-year automatic demonstration. The simulator treats the stations as deployed. Watch the panel angle and radiator setting change as Mercury moves closer to and farther from the Sun. The text beside the date explains the current decision. A blocked link pauses power transfer across that link until it clears. The route stays the one you chose.
+Choose a mission scenario, a collector count, a total collecting area and a route, then start the one-year automatic demonstration. The Mercury readings cover the entire swarm. Each satellite receives the same modeled sunlight and uses the same panel and cooling settings. The simulator treats the stations as deployed. Watch the panel angle and radiator setting change as Mercury moves closer to and farther from the Sun. The text beside the date explains the current decision. A blocked link pauses power transfer across that link until it clears. The route stays the one you chose.
 
 Pause to inspect one moment, drag the date slider to another, or change the playback speed. The annual total is a projection for the full selected year. The running energy total counts only the time through the displayed date. At the end, the simulator holds the final readings until you replay the year or return to the manual mission. Exiting restores your manual settings and tutorial progress. The source data and reports use UTC.
 

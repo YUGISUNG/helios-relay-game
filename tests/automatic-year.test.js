@@ -25,6 +25,7 @@ test("The calendar year preserves settings, respects the exposure cap and follow
   const controls = {
     ...scenario.controls,
     areaM2: 1250,
+    collectorCount: 25,
     spaceCapture: 0.12,
     angle: 0,
     radiator: 0,
@@ -65,6 +66,8 @@ test("The calendar year preserves settings, respects the exposure cap and follow
       reference.collector.mercuryElectricMW * frame.solarFactor,
     );
     assert.equal(frame.result.collector.areaM2, 1250);
+    assert.equal(frame.result.collector.collectorCount, 25);
+    assert.equal(frame.result.collector.areaPerSatelliteM2, 50);
     assert.equal(frame.result.collector.spaceCapture, 0.12);
     assert.equal(frame.result.route, "direct");
     if (!frame.blocked)
@@ -111,6 +114,8 @@ test("Annual and elapsed grid energy share the same integral regardless of scrub
     "direct",
     Date.parse("2027-01-01T00:00Z"),
   );
+  const single = createAutomaticYear(scenario, { collectorCount: 1 }, "direct", year.start);
+  near(year.summary.totalMWh, single.summary.totalMWh);
   assert.equal(year.summary.outageCount, 0);
   near(year.at(year.start).cumulativeMWh, 0);
   near(year.at(year.end).cumulativeMWh, year.summary.totalMWh);

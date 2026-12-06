@@ -248,7 +248,16 @@ function drawPulse(ctx, link, phase) {
   ctx.restore();
 }
 
-function paintScene(ctx, sky, state) {
+// A few distinct silhouettes represent the configured fleet at every zoom level.
+const collectorSample = [
+  [0, 0, 98],
+  [-69, -22, 71],
+  [67, -29, 70],
+  [-51, 31, 69],
+  [67, 26, 61],
+];
+
+function paintScene(ctx, sky, state, collectorCount) {
   const via = state.route === "venus";
   ctx.drawImage(sky, 0, 0);
   glow(ctx, -6, 319, 339, "rgba(251,120,32,.36)", "rgba(109,52,18,0)");
@@ -272,18 +281,42 @@ function paintScene(ctx, sky, state) {
   orbitalArc(ctx, 1122, 403, 130, 72, -0.04, "rgba(118,186,195,.32)");
   for (const [name, station] of Object.entries(stations)) {
     if (name === "relay" && !via) continue;
-    drawHardware(ctx, name, station.x, station.y, station.width, {
+    const appearance = {
       active: state.metrics[station.metric] > 0,
       angle: state.controls.angle,
-    });
+    };
+    if (name === "collector" && collectorCount > 1) {
+      for (const [dx, dy, size] of collectorSample.slice(0, collectorCount))
+        drawHardware(
+          ctx,
+          name,
+          station.x + dx,
+          station.y + dy,
+          size,
+          appearance,
+        );
+    } else {
+      drawHardware(ctx, name, station.x, station.y, station.width, appearance);
+    }
   }
   leader(ctx, [277, 235, 253, 201, 215, 201]);
-  label(ctx, "Helios collector", 216, 182, { size: 20 });
-  label(ctx, "SOLAR COLLECTION", 216, 197, {
-    size: 10,
-    mono: true,
-    color: "#f1c797",
+  const swarm = collectorCount > 1;
+  label(ctx, swarm ? "Helios swarm" : "Helios collector", 216, 182, {
+    size: 20,
   });
+  label(
+    ctx,
+    swarm
+      ? collectorCount.toLocaleString("en-US") + " COLLECTORS"
+      : "SOLAR COLLECTION",
+    216,
+    197,
+    {
+      size: 10,
+      mono: true,
+      color: "#f1c797",
+    },
+  );
   if (via) {
     leader(ctx, [571, 140, 554, 108, 522, 108]);
     label(ctx, "Venus relay", 522, 91, { size: 20 });
@@ -438,6 +471,9 @@ export function createNetworkMap(canvas) {
   const plate = document.createElement("canvas");
   const surface = canvas.parentElement;
   const routeHelpTargets = addMapHelp(surface);
+  const collectorButton = surface.querySelector(
+    '.map-hotspot[data-help="collector"]',
+  );
   const venusGuideStep = document.getElementById("guide-venus");
   const viewport = document.querySelector("#network-viewport");
   const zoomOut = document.querySelector("#map-out"),
@@ -471,6 +507,7 @@ export function createNetworkMap(canvas) {
     dirty = true,
     visible = true,
     onScreen = true;
+  let collectorCount = 1;
   let zoom = 1,
     frame = 0,
     previous = 0,
@@ -495,7 +532,7 @@ export function createNetworkMap(canvas) {
       if (!sky) sky = makeSky();
       const brush = plate.getContext("2d");
       brush.setTransform(w / WIDTH, 0, 0, h / HEIGHT, 0, 0);
-      paintScene(brush, sky, state);
+      paintScene(brush, sky, state, collectorCount);
       dirty = false;
     }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -577,6 +614,17 @@ export function createNetworkMap(canvas) {
   return {
     update(next, result, formatPower) {
       state = next;
+      collectorCount = result.collector.collectorCount ?? 1;
+      const formattedCount = collectorCount.toLocaleString("en-US");
+      const swarm = collectorCount > 1;
+      collectorButton.setAttribute(
+        "aria-label",
+        swarm
+          ? "About the Helios swarm of " +
+              formattedCount +
+              " collector satellites"
+          : "About the Helios collector",
+      );
       const via = state.route === "venus";
       venusGuideStep.hidden = !via;
       for (const { button, route } of routeHelpTargets)
@@ -592,6 +640,12 @@ export function createNetworkMap(canvas) {
           ? "Mercury collector to Venus relay to Earth receiver and ground."
           : "Mercury collector directly to Earth receiver and ground.",
       ];
+      if (swarm)
+        description.push(
+          "Representative icons show " +
+            formattedCount +
+            " Mercury collectors. The readings combine their power.",
+        );
       for (const card of cards) {
         const id = card.dataset.station,
           station = stations[id];
@@ -602,7 +656,14 @@ export function createNetworkMap(canvas) {
         const reading = live ? formatPower(power ?? 0) : "Standby";
         card.dataset.live = String(power > 0);
         card.querySelector("strong").textContent = reading;
-        const name = card.querySelector("span").textContent;
+        const stationLabel = card.querySelector("span");
+        if (id === "collector") {
+          stationLabel.textContent = swarm
+            ? "Helios swarm · " + formattedCount
+            : "Helios collector";
+          card.dataset.helpTitle = stationLabel.textContent;
+        }
+        const name = stationLabel.textContent;
         card.setAttribute("aria-label", `Inspect ${name}, ${reading}`);
         description.push(`${name}: ${reading}.`);
       }

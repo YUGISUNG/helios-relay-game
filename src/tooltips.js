@@ -170,7 +170,8 @@ export function initHelp(getScenario, getCollector) {
         const area = collector.areaM2.toLocaleString("en-US", {
           maximumSignificantDigits: 4,
         });
-        detail.textContent = `Assumed collecting area: about ${area} m² facing the Sun. Open the collector calculation above the map to change the area and compare it near Earth and Mercury.`;
+        const count = collector.collectorCount.toLocaleString("en-US");
+        detail.textContent = `Total collecting area: about ${area} m² across ${count} ${collector.collectorCount === 1 ? "satellite" : "satellites"}. Change the collector count or total area above the map.`;
       }
     }
     detail.hidden = !detail.textContent;

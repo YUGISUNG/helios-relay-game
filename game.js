@@ -114,11 +114,11 @@ const steps = [
   {
     id: "deploy",
     title: "Place Helios in orbit around Mercury.",
-    body: "Deploy the spacecraft so its solar panels can collect sunlight.",
+    body: "Deploy Helios so its solar collectors can begin gathering sunlight.",
     summary:
       "The panels make electricity from sunlight, just like solar panels on a roof. Aboard Helios, that electricity powers a laser. Its light carries energy to the next spacecraft without a wire between them.",
-    action: "Deploy Helios Collector",
-    done: "Collector deployed in orbit around Mercury.",
+    action: "Deploy Helios",
+    done: "Helios deployed in orbit around Mercury.",
   },
   {
     id: "angle",
@@ -345,7 +345,10 @@ function render() {
   const step = steps[state.step];
   els.stepKicker.textContent = `Step ${state.step + 1} of ${steps.length}`;
   els.directiveTitle.textContent = step.title;
-  els.directiveBody.textContent = step.body;
+  const { collectorCount } = fullResult.collector;
+  els.directiveBody.textContent = step.id === "deploy" && collectorCount > 1
+    ? `Deploy ${collectorCount.toLocaleString("en-US")} separate satellites around Mercury. Their solar panels contribute to one combined power reading.`
+    : step.body;
   els.summaryBody.textContent =
     state.route === "venus" && step.venusSummary
       ? step.venusSummary
@@ -647,6 +650,7 @@ const lockedDuringAutomatic = [
   "#radiator-extension",
   "#relay-alignment",
   "#downlink-mode",
+  "#review-collector-count",
   "#review-area",
   "#review-capture",
   "#review-orbits",
@@ -720,6 +724,7 @@ function automaticMarkdown(report) {
     "",
     `Scenario: ${report.scenarioName}. Route: ${report.route}.`,
     `Period: ${report.startUTC} to ${report.endUTC}.`,
+    `Helios collectors: ${fmt(report.collector.collectorCount)}. Total collecting area: ${fmt(report.collector.areaM2)} m². Collecting area per satellite: ${fmt(report.collector.areaPerSatelliteM2)} m².`,
     "",
     `Estimated energy for the full year: ${fmt(report.totalMWh)} MWh.`,
     `Average grid power: ${fmt(report.averageGridMW)} MW. Solar blockage: ${fmt(report.blockedHours)} hours.`,
@@ -768,6 +773,7 @@ function setupWorkspace() {
     document.getElementById("mission-review"),
     {
       onArea: (area) => changeControl("areaM2", area),
+      onCollectorCount: (count) => changeControl("collectorCount", count),
       onCapture: (fraction) => changeControl("spaceCapture", fraction),
       onTechnology() {
         scenarioSelect.value = "technology";
@@ -984,6 +990,10 @@ function renderControlEffects() {
 function renderWorkspace() {
   if (!fullResult) return;
   missionReview.update(fullResult);
+  const { collectorCount, areaPerSatelliteM2 } = fullResult.collector;
+  document.getElementById("craft-context").textContent = collectorCount > 1
+    ? `One of ${collectorCount.toLocaleString("en-US")} satellites · ${powerNumber.format(areaPerSatelliteM2)} m² of collecting area each`
+    : `Single collector · ${powerNumber.format(areaPerSatelliteM2)} m² of collecting area`;
   const otherRoute = state.route === "direct" ? "venus" : "direct";
   const alternate = simulate(CONFIG, { ...state.controls, route: otherRoute });
   orbitPlayer.update(fullResult, defaultGridPower(), {
@@ -1032,6 +1042,8 @@ function renderScenarioAnalysis() {
         {
           incidentSolarMW: fullResult.incidentSolarMW,
           collectorAreaM2: fullResult.collector.areaM2,
+          collectorCount: fullResult.collector.collectorCount,
+          areaPerSatelliteM2: fullResult.collector.areaPerSatelliteM2,
           efficiencies: {
             ...CONFIG.efficiencies,
             spaceCapture: fullResult.collector.spaceCapture,
