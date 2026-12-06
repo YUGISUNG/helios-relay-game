@@ -1,3 +1,5 @@
+> Historical research note, retained for provenance. Its numerical claims and citations have not been independently validated. The current release uses the explicit assumptions in [simulation-assumptions.md](../simulation-assumptions.md). The claimed universal advantage of a single hop is overgeneralized; see [the audit correction](../repository-audit.md).
+
 # Synthesis: Candidate Single-Hop Architecture
 
 **Status:** Integration pass over **six** independent technical analyses (`orbital-architecture.md`, `coherent-optics.md`, `space-structures.md`, `power-conversion.md`, `control-systems.md`, `thermal-management.md`). This document resolves the conflicts between them — including two real, previously-unreconciled conflicts surfaced by the two most recent deep dives — and defines the single candidate architecture now implemented in `simulations/baseline-scenario.json` and `game.js`.

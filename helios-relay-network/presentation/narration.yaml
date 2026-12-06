@@ -1,0 +1,277 @@
+# pyttsx3 = offline (default). Use voice_engine: edge + network for neural TTS.
+voice_engine: pyttsx3
+speech_rate: 178
+voice: en-US-DavisNeural
+
+slides:
+  - title: Helios Relay Network
+    subtitle: Virtual interplanetary solar relay — narrated overview
+    bullets:
+      - "Mercury-region collectors → Venus-region relays → Earth-region receivers"
+      - "Optional microwave path to a ground rectenna (toy safety model)"
+      - "Full stack in Python with tests, CSV outputs, and reference docs"
+    narration: |
+      Welcome to the Helios Relay Network. This presentation walks through a conceptual,
+      software-only model of an inner-solar-system solar power relay. Energy is collected
+      in the Mercury orbital region, relayed through the Venus region, and delivered near
+      Earth, with an optional downlink to a rectenna. Nothing here is a blueprint for
+      building real high-power beam hardware. The deliverable is a reproducible simulation,
+      a documented assumption set, and a test-backed codebase you can extend.
+
+  - title: Agenda
+    bullets:
+      - "Motivation, architecture, and mathematical skeleton"
+      - "HPRP safety gates, routing, thermal, and failures"
+      - "Results from the baseline thirty-day run, validation, limits, future work"
+    narration: |
+      We will cover why this architecture is interesting as a hypothesis, how the end-to-end
+      chain is structured, and the simplified equations used for power and geometry. Then we
+      examine the Helios Power Routing Protocol, or HPRP, as a conjunction of safety predicates
+      that must pass before power is credited. We summarize routing and stickiness, thermal
+      margins, deterministic fault injection, and the hourly simulation loop. Finally we show
+      empirical curves from the default configuration, discuss pytest validation and reproducibility,
+      state limitations honestly, and outline credible research extensions.
+
+  - title: Scientific motivation
+    bullets:
+      - "Space-based solar power promises continuous insolation"
+      - "Mass, thermal, and logistics dominate at ambitious scale"
+      - "Software lets us explore trade-offs before committing to a mission concept"
+    narration: |
+      Space-based solar power has long been proposed to escape night and weather. At large
+      scale, launch economics, thermal management, and infrastructure logistics dominate.
+      Rather than jump to a full Dyson-class narrative, this project adopts a smaller hypothesis:
+      stage collection where solar flux is high, relay through an intermediate region, and
+      terminate at Earth orbit or the ground. The scientific utility here is methodological.
+      A deterministic discrete-time model makes explicit which assumptions drive delivered
+      energy, route churn, and fault response, so sensitivity studies can be automated later.
+
+  - title: "Positioning: Kardashev framing"
+    bullets:
+      - "Type-two stories often assume Dyson-class structures first"
+      - "A relay ladder is a smaller, testable stepping stone in software"
+      - "No claim of astrodynamic fidelity or deployment readiness"
+    narration: |
+      Kardashev-type framing is useful only as storytelling scaffolding. A Mercury-to-Venus-to-Earth
+      relay is not claimed to be optimal compared with direct geosynchronous collection or other
+      architectures. It is a disciplined placeholder that exposes bottlenecks such as conversion
+      chains, thermal margins, and geometry placeholders. The simulation remains virtual: coplanar
+      toy orbits, not ephemeris-grade propagation. The value is traceability from configuration
+      JSON through Python modules to CSV event logs and power time series.
+
+  - title: End-to-end architecture
+    figure: figures/fig_architecture.png
+    bullets:
+      - "Laser legs inner-system; microwave optional to ground"
+      - "Rectenna modeled with capture and conversion efficiencies only"
+    narration: |
+      The schematic shows the conceptual flow from the Sun through Helios collectors near
+      Mercury's orbital region, Aphrodite relays near Venus's region, Gaia receivers near Earth,
+      and an optional ground rectenna. Laser power transfer is assumed on the inner legs;
+      microwave delivery is optional and gated by ground safety flags in the protocol layer.
+      This separation mirrors how a real program might partition orbital link physics from
+      terrestrial safety and spectrum policy, even though our model uses scalar efficiencies
+      instead of wave optics.
+
+  - title: Baseline constellation
+    bullets:
+      - "Twelve Helios, twelve Aphrodite, three Gaia, one rectenna site"
+      - "Thirty simulated days, one-hour time steps: seven hundred twenty steps"
+      - "Four hundred thirty-two candidate routes per hour before filtering"
+    narration: |
+      The baseline configuration instantiates twelve Helios collectors, twelve Aphrodite relays,
+      three Gaia receivers, and one rectenna site. The simulation marches forward for thirty
+      simulated days with a one-hour timestep, giving seven hundred twenty steps. Every hour,
+      the Cartesian product of node triples yields four hundred thirty-two candidate Helios,
+      Aphrodite, Gaia routes. Routing evaluates them under geometry and HPRP constraints, which
+      keeps the computational structure transparent for teaching and for future replacement
+      with smarter search or sparse connectivity models.
+
+  - title: Static power chain
+    bullets:
+      - "Raw solar from intensity times collector area, then efficiency products"
+      - "Aphrodite and Gaia may cap received power in kilowatts"
+      - "Ground path multiplies microwave and rectenna efficiencies"
+    narration: |
+      The static power model is a sequential efficiency product chain loaded from baseline
+      configuration JSON. Helios raw solar power scales with Mercury-region intensity and
+      collector area, then applies photovoltaic, conditioning, and laser conversion efficiencies.
+      Aphrodite applies beam capture, receiver, buffer, and retransmit efficiencies, with an
+      optional cap on received power. Gaia applies capture, receiver, and conditioning, again
+      with a cap. Ground delivery multiplies microwave conversion, atmospheric capture, and
+      rectenna conversion. The model is illustrative, not a certified link budget: there is
+      no diffraction, pointing jitter, or atmospheric channel for the laser legs in version zero.
+
+  - title: Orbit and link geometry
+    bullets:
+      - "Each population advances on a circle: angle plus three sixty over period times delta t"
+      - "Minor-arc separation enforces link cones with a maximum angle in degrees"
+      - "Documented placeholder, not interplanetary visibility"
+    narration: |
+      Orbital motion is intentionally primitive. Each class advances its angle proportional
+      to one over orbital period in days, scaled by the timestep in hours, modulo three hundred
+      sixty degrees. Link eligibility compares minor-arc angular separation against a configured
+      maximum angle for the Mercury-to-Venus leg and again for Venus-to-Earth. This is a
+      coplanar toy that stands in for true line-of-sight and range. It is deterministic and
+      unit-tested, including wrap-around at zero and three hundred sixty degrees, which preserves
+      integrity of the software experiment even though astrodynamicists would rightly reject it
+      for mission design.
+
+  - title: Constellation geometry at step zero
+    figure: figures/fig_polar_step_0.png
+    bullets:
+      - "Polar view separates populations by radius for clarity only"
+    narration: |
+      The polar figure is a visualization aid, not a claim of physical shell orbits. Helios,
+      Aphrodite, and Gaia samples are shown on distinct annuli so their relative phasing is
+      readable. At step zero, initial offsets determine which triples are geometrically favored.
+      As time advances, phasing changes which routes remain inside the cone constraints and how
+      strongly geometry scales the nominal static power when scoring each candidate chain.
+
+  - title: Constellation geometry at step three sixty
+    figure: figures/fig_polar_step_360.png
+    bullets:
+      - "Mid-horizon phasing changes geometry quality on candidate routes"
+    narration: |
+      At three hundred sixty simulated hours, halfway through the month-long vignette, the same
+      model shows evolved phasing. Geometry quality enters routing as a product of leg qualities
+      derived from separation relative to the maximum angle. That is why time-averaged delivered
+      power in the dynamic run can sit below the nominal static-chain value even when no faults
+      fire: the active triple experiences geometry modulation while still passing HPRP checks.
+
+  - title: Routing and scoring
+    bullets:
+      - "Enumerate all triples; score uses scaled nominal power times thermal factor"
+      - "Thermal margin factor collapses node margins through a monotone mapping"
+    narration: |
+      Routing is exhaustive over triples for transparency. Each candidate receives a score built
+      from nominal orbit and ground power scaled by geometry quality, then multiplied by a thermal
+      margin factor computed from the three nodes on the chain. This is a scalarized heuristic,
+      not a Pareto-optimal control policy. It is sufficient to study coupling between geometry
+      placeholders, thermal drift under hourly drains, and handoff behavior driven by stickiness
+      rules and HPRP denials when gates fail.
+
+  - title: Route stickiness
+    bullets:
+      - "Incumbent route may persist if still HPRP-valid and competitively close to best"
+      - "Configured stickiness factor and minimum power fraction versus global best"
+    narration: |
+      Without stickiness, discrete-time re-optimization can chatter when many routes have nearly
+      equal scores. The simulation therefore allows the incumbent route to persist when it still
+      passes all HPRP gates and remains close to the global best under configured multiplicative
+      and fractional thresholds. This hysteresis resembles engineering handover margins in
+      communication networks, though the analogy is informal. Stickiness reduces spurious
+      handoffs while still permitting change when the incumbent becomes invalid or uncompetitive.
+
+  - title: Helios Power Routing Protocol
+    bullets:
+      - "Power is credited only if all gates pass together"
+      - "Identity, geometry, overload, beam lock, thermal block, ground safety, emergency channel"
+    narration: |
+      HPRP is implemented as a conjunction of predicates over node and environment state. Power
+      is not credited unless the emergency channel flag is true, nodes are online and authenticated,
+      both geometry legs are eligible, Aphrodite is not in receiver overload, Gaia beam lock is
+      healthy, no node thermal state blocks routing, and the rectenna, if present, is online and
+      ground-safe. This is not cryptography and not a verified protocol semantics; it is an
+      executable specification that encodes a safety-first discipline suitable for a classroom or
+      research sandbox where beam authorization must precede energy accounting.
+
+  - title: Thermal model and failures
+    bullets:
+      - "Margins move with hourly drains on active nodes and idle recovery elsewhere"
+      - "Scheduled faults flip overload, beam lock, ground safety, authentication, and more"
+    narration: |
+      Thermal states are discretized margin percentages with color bands used for gating and
+      scoring. Nodes on the active energy path incur configured hourly drains for transmit and
+      receive roles; idle nodes recover margin. Failures are injected deterministically from a
+      schedule in JSON, including Helios overheat, Aphrodite overload, Gaia beam lock loss, ground
+      safety violations, communication loss, and emergency channel loss. Each injection mutates
+      structured fields on nodes or global sim state and emits fault events for traceability.
+
+  - title: Simulation loop and code map
+    bullets:
+      - "Each hour faults, orbits, routing with stickiness, HPRP verify, events, energy, thermal"
+      - "Modules config_loader power nodes orbit thermal hprp routing simulation reporting"
+    narration: |
+      Each timestep applies scheduled faults, advances all node angles, selects the best feasible
+      route then applies stickiness against the incumbent, re-verifies HPRP for the committed
+      choice, logs route starts handoffs ends and denials, accumulates orbit and ground energy,
+      appends a power CSV row, and updates thermal drains and idle recovery. Implementation is
+      modular across configuration loading, power math, node classes, orbit helpers, thermal
+      helpers, HPRP checks, routing and scoring, the main simulation driver, events, and reporting.
+      Pytest covers power identities, orbit edge cases, gate pass and fail, routing selection,
+      simulation aggregates, and failure responses.
+
+  - title: Delivered power versus time
+    figure: figures/fig_power_timeseries.png
+    bullets:
+      - "Orbit and ground kilowatts from the latest baseline CSV"
+    narration: |
+      This figure plots orbit and ground delivered power for every simulated hour in the baseline
+      run after figures were regenerated. The orbit curve is smooth because geometry scales a
+      nominal chain while thermal factors modulate score and occasionally routing. Ground power
+      tracks rectenna assumptions when the site is online and safe. The plot is empirical output
+      from your machine's last execution of main dot py plus the figure generator, not a cartoon;
+      it anchors the narrative in reproducible artifacts stored under outputs and presentation
+      figures.
+
+  - title: Route score versus time
+    figure: figures/fig_route_score.png
+    bullets:
+      - "Scalarized ranking mixes power proxy with thermal margin factor"
+    narration: |
+      Route score time series reflects the same scalarized heuristic used for ranking. When
+      thermal margins are healthy, score tracks delivered power closely; divergences indicate
+      periods where thermal factors down-weight otherwise attractive geometry. Interpreting the
+      score as a welfare measure would be a category error; it is an engineering knob chosen for
+      stability and explainability inside a toy model.
+
+  - title: Integrated energy
+    figure: figures/fig_energy_bars.png
+    bullets:
+      - "Thirty-day integrals of orbit and ground kilowatt-hours"
+    narration: |
+      Integrated energy bars sum hourly power times one hour over the full horizon for orbit and
+      ground paths. Comparing these integrals to average power times duration provides a quick
+      consistency check. The static summary in the text report still quotes a nominal single-string
+      chain at full geometry; the dynamic average orbit power is lower because geometry scaling
+      and protocol gating apply each hour along the realized trajectory.
+
+  - title: Validation and ethics
+    bullets:
+      - "Deterministic baseline enables bit-reproducible regression tests"
+      - "Repository scope stays virtual; no hardware build instructions"
+    narration: |
+      Pytest supplies automated oracles for refactor safety. Determinism means the same JSON
+      configuration reproduces the same trajectory absent code changes, which supports scientific
+      debugging and teaching demos. Ethically, the project remains a conceptual simulation with
+      explicit language against false precision and against repurposing the artifacts for weapon
+      design or unsafe physical construction. The correct standard is professional conceptual
+      engineering software with honest limitations and clear documentation.
+
+  - title: Limitations and future work
+    bullets:
+      - "Replace coplanar cones with ephemeris, light time, and occultation models"
+      - "Multi-objective routing, uncertainty quantification, optional dashboard"
+    narration: |
+      Limitations are substantial: no high-fidelity orbit propagation, no wave optics, no
+      verified protocol layer, and thermal states are lumped margins rather than finite-element
+      models. Future work could add ephemeris-based geometry, stochastic channels with Monte Carlo
+      envelopes, Pareto routing over power versus thermal versus risk, and formal methods on a
+      simplified HPRP state machine. An optional dashboard phase could communicate results to
+      non-programmers. The orchestrator master plan in the repository already sketches phased
+      documentation and agent roles aligned with these extensions.
+
+  - title: Thank you
+    subtitle: Reproduce locally — pip, figures, then the video builder
+    bullets:
+      - "Final file presentation output helios relay narrated dot m p four"
+      - "Internet required during build for Edge neural voices only"
+    narration: |
+      Thank you for watching. To rebuild this video, install dependencies from presentation
+      requirements-video dot text, run the simulation and figure generator, then execute
+      presentation build narrated video dot p y. You will find helios relay narrated dot m p four
+      under presentation output. Voice synthesis uses Microsoft Edge neural voices over the
+      network during that build only. Video assembly uses the FFmpeg binary bundled with
+      imageio-ffmpeg, so a system-wide FFmpeg install is optional. Edit narration dot y a m l
+      or the Python slide renderer to customize the story and look. Good luck with your studies.

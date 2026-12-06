@@ -1,0 +1,52 @@
+# Validation report — 2026-12-06
+
+## Scope
+
+Validation covers the software's arithmetic, integration and browser behavior. It does not validate a physical spacecraft, power network or any numerical efficiency assumption.
+
+| Check | Result |
+|---|---|
+| Node model tests | 17 passed |
+| Recovered Python tests | 22 passed |
+| Edge browser integration tests | 7 passed |
+| Static build | Completed; packaged app served successfully under `/dist/` |
+| Normal-run browser console and asset requests | No errors in the full-mission test |
+| Source whitespace check | Passed for project code; upstream vendor formatting and recovered Markdown hard breaks excluded |
+
+The model suite checks conservation at every stage and across the chain, known arithmetic, the incident-power denominator, zero input, invalid inputs, all three scenarios on both routes, deterministic repeatability, report reproduction and matched-input parity with the recovered Python conversion functions. A boundary sweep covers 36 angle/radiator/alignment combinations.
+
+Browser tests cover all nine mission steps, back/reset, JSON and Markdown downloads, angle endpoints and their visual hinge orientation, keyboard focus, scenario and route changes, the Venus map, camera orbit/zoom/reset, responsive widths of 1440/900/390 pixels, WebGL fallback and missing-texture reporting. The panel-normal dot product with the shared sunlight direction is checked against the endpoint calculation.
+
+## Observed issues resolved
+
+The original pytest temporary folder denied access. Using a repository-local `--basetemp` allowed all recovered tests to run. The first browser run exposed camera damping after reset; clearing residual motion before resetting fixed the behavior. Visual inspection also led to wider mobile camera framing, compact mobile route/metric rows and a fix for a Windows text-encoding error. Browser assertions now verify the affected labels.
+
+## Performance sample
+
+One local built-site run in headless Microsoft Edge 158 on Windows, at 1440 × 1000:
+
+- Navigation load event: approximately 907 ms on loopback.
+- Transferred resources: approximately 4.15 MB, including the local Earth texture and unminified renderer modules.
+- Mean sampled frame interval: approximately 17.25 ms over the collected window (about 58 frames/s).
+- Draw calls: 76; triangles: 21,316.
+
+The initial budget was fewer than 150 draw calls and 50,000 triangles, with pixel ratio capped at 1.5. This sample meets that geometry budget. Loopback load time is not an internet benchmark; headless timing is not a guarantee for other GPUs, mobile devices or browsers.
+
+Desktop and mobile screenshots were inspected. Physical touch gestures, Safari, Firefox and low-end mobile GPU performance have not been validated. The 3D scene is one representative hardware study; clouds and the wider 3D mission environment remain future visual work.
+
+## Reproduce
+
+```powershell
+npm ci
+npm test
+npm run test:browser
+python -m pytest helios-relay-network/tests -q --basetemp=.test-tmp-check
+npm run report
+npm run build
+```
+
+The browser suite requires installed Edge; the parity test requires Python. Screenshot artifacts are generated under ignored `test-results/`. The recovered Python suite uses its own scenario and remains separate from browser assumptions.
+
+## Remaining model risks
+
+All numerical stage efficiencies are hypothetical. No ephemeris, diffraction, eclipse, thermal-balance, hardware, safety, economics or deployment validation is claimed. Historical technical notes contain unreviewed claims. The native Python model also uses simplified per-step thermal rules; a time-step sensitivity review is required before mission-analysis use. The next release should prioritize independent model review and benchmark cases.

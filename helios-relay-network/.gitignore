@@ -1,0 +1,7 @@
+presentation/build_video/
+presentation/output/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.pytest_tmp/

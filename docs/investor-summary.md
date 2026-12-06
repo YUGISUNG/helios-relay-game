@@ -1,46 +1,29 @@
-# Investor Summary
+# Helios: investor proof of concept
 
-## One-Sentence Pitch
+Helios aims to build simulation and optimization software for future space-based power networks. The current product is a working concept-review tool: users can inspect an energy chain, vary assumptions, compare outcomes and export a reproducible report.
 
-Helios is building the simulation and optimization layer for future space-based power relay networks.
+Space-based energy proposals combine collection, conversion, transfer and delivery assumptions. A persuasive visual can hide a weak budget. Helios's proposed value is to show that budget plainly, including the losses and missing evidence.
 
-## The Big Vision
+## Product and prospective users
 
-Future energy systems may combine orbital assets, power routing, and ground delivery in ways that are difficult to reason about with static diagrams. Helios aims to make those systems explorable through scenario modeling, loss analysis, optimization, and clear reports that can support research and investment decisions.
+This release joins a browser demonstration with a recovered Python research calculator. It adds a clearer power model, scenarios, downloadable reports, tests and a detailed spacecraft inspection scene. It is suitable for discussing methodology with prospective advisors and collaborators. It has not received independent scientific validation.
 
-## The Investable Wedge
+Potential users include aerospace concept teams, satellite operators evaluating future energy services, university research groups, government research agencies and orbital infrastructure developers. These are customer hypotheses. No customer adoption, revenue, partnership, funding or market validation is asserted.
 
-The first wedge is a simulation product, not hardware. Helios Relay Simulator v0.1 demonstrates how a browser-based proof demo can turn a complex relay chain into a repeatable visual narrative with explicit assumptions, benchmark metrics, and comparison-ready scenario files.
+Possible business models include paid modeling studies, research licenses and team workspaces for reviewed scenarios. Those models need interviews and willingness-to-pay evidence before pricing or revenue forecasts are credible.
 
-## Why Now
+## Differentiation to test
 
-Space-based energy concepts increasingly sit at the intersection of resilient power, orbital infrastructure, autonomy, and optimization. A focused simulation layer can help teams compare scenarios early, communicate tradeoffs clearly, and avoid treating future system claims as black boxes.
+Helios could distinguish itself through traceable assumptions, reproducible reports and a visual explanation that remains tied to the actual calculation. These are product hypotheses, not evidence of a competitive advantage. A comparison with existing mission-analysis and energy-modeling tools is still needed.
 
-## Current Prototype
+## Risks
 
-The current prototype guides a user through solar capture near Mercury's orbital region, laser relay transfer, Earth-orbit receiving, microwave downlink conversion, ground rectenna delivery, and a final energy-loss review. It is static, portable, and designed for investor and research conversations that need a tangible proof artifact.
+The current efficiencies are hypothetical. Interplanetary capture, conversion, heat rejection, availability, maintenance, launch burden and economics remain unresolved. The prototype does not establish a feasible power network. It also does not yet show that a separate market exists for this software.
 
-## Early Customer Segments
+Before seeking investment, the project should obtain an independent model review, reproduce relevant benchmarks, document coefficient uncertainty, conduct prospective-user interviews and complete a scoped pilot with explicit success criteria. Demonstrating a useful decision workflow matters more than increasing the headline simulated MW figure.
 
-- Space-energy research teams that need conceptual scenario communication
-- Advanced energy and infrastructure investors evaluating emerging technical narratives
-- Aerospace concept teams presenting relay-chain tradeoffs to partners
-- Education and exhibit teams translating complex orbital power flows into interactive demos
+Potential future funding routes include research grants, university collaborations, paid studies and early-stage capital after technical and customer evidence develops. No specific open funding opportunity or eligibility is claimed here.
 
-## Business Model Possibilities
+## Development path
 
-- Paid scenario workspaces with saved assumptions and comparison reports
-- Research and partner licensing for simulator modules and visual briefings
-- Consulting-led model setup for specialized studies
-- Enterprise optimization tools layered on validated scenario engines
-
-## Near-Term Milestones
-
-- Harden the v0.1 proof demo language, safety boundary, and repeatable baseline data
-- Add scenario switching and comparison inputs in v0.2
-- Generate investor and technical reports from simulation runs in v0.3
-- Introduce optimization experiments for relay and loss assumptions in v0.4
-
-## Long-Term Vision
-
-Helios can mature into a research-grade decision layer that helps teams test relay architectures, expose loss and sensitivity drivers, compare scenarios, and communicate the value of future space-based power networks without blurring simulation outputs with deployment guidance.
+v0.2 focuses on scientific validation. v0.3 adds mission analysis, v0.4 explores optimization and economics, and v1.0 targets an externally reviewed research and commercial prototype. Each stage depends on evidence from the previous one; the roadmap is not a promise of physical deployment.

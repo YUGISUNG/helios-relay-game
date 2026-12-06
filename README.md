@@ -1,108 +1,83 @@
 # Helios Relay Simulator
 
-## Overview
+**v0.1 — Investor Proof of Concept**
 
-Helios Relay Simulator is a browser-based conceptual simulation prototype for modeling space-based solar power relay networks, including solar collection, relay transfer, energy losses, orbital receiving, and ground delivery.
+Helios is an early simulation tool for exploring space-based solar power networks. It follows incident sunlight through collection, conversion, transfer and ground delivery, so a reviewer can see which assumptions drive the result.
 
-This repository contains **Helios Relay Simulator v0.1 - Investor Proof Demo**. The current demo turns a future-facing power relay concept into a visible, repeatable browser prototype that an investor, researcher, or collaborator can inspect without specialized tooling.
+The long-term vision is a simulation and optimization platform for orbital energy infrastructure. This release establishes a reproducible software demonstration. It does not establish the feasibility of a Mercury–Venus–Earth power network.
 
-## Problem
+## What works
 
-Space-based power relay concepts are difficult to evaluate from diagrams alone. A useful early prototype needs to show the system chain, reveal loss points, and make scenario assumptions explicit before any deeper research or optimization layer is built.
+- A nine-step mission sequence with live controls and power readouts.
+- An interactive 3D spacecraft above Earth, with hinged solar panels driven by the same angle used in the calculation. Earth is an inspection backdrop; the modeled collector remains in the Mercury zone.
+- The original schematic network view, with direct and optional Venus-relay routes.
+- Baseline, degraded and hypothetical improved scenarios, calculated by one shared engine.
+- A stage-by-stage power ledger, comparison bars and downloadable Markdown/JSON reports.
+- Recovered Python research tools for circular-orbit approximations, routing, fault injection and time-step experiments.
 
-## Solution
+## Start locally
 
-Helios provides a static visual simulator that walks through a relay network from solar capture to usable terrestrial electricity. The demo combines a guided mission sequence, live telemetry, an animated energy-flow view, and documented scenario files so the concept can be discussed as a simulation product rather than only as a browser game.
+The static app includes its renderer and imagery. With Node.js 22 or newer installed, run from this folder:
 
-## Current Prototype
-
-The prototype preserves the interactive Helios relay experience, now modeling a single-hop candidate architecture (v0.3) rather than the original two-hop design:
-
-- A four-zone route from Sun to Ground Rectenna (Sun → Mercury Zone → Earth Orbit → Ground Rectenna)
-- A guided mission sequence for collector deployment, array angle, thermal margin, direct laser transmission, Earth-orbit receiver acquisition, microwave conversion, rectenna activation, delivery, and efficiency review
-- An animated canvas view with the relay beam, spacecraft, loss markers, telemetry, and a final loss report
-- Static-browser delivery through `index.html`, `styles.css`, and `game.js`
-- Simulation-only scenario data and investor-facing documentation for repeatable demos
-
-![Helios Relay Simulator mission overview](./assets/helios-relay-01-overview.png)
-
-![Helios Relay Simulator efficiency review](./assets/helios-relay-03-efficiency-review.png)
-
-## How the Simulation Works
-
-1. The simulator establishes a solar collection source near Mercury's orbital region.
-2. The player aligns the collector and confirms a simplified thermal operating margin.
-3. The collector converts sunlight to electricity, electricity to a laser beam, and transmits it in a single direct hop across interplanetary space to an Earth-orbit receiver.
-4. The Earth-orbit receiver confirms acquisition/pointing and prepares a downlink stage.
-5. A conceptual microwave conversion and rectenna stage turns the relay flow into ground-side electricity.
-6. The final review compares simplified stage losses against delivered output and end-to-end efficiency.
-
-## Baseline Scenario
-
-The baseline investor demo is documented in [`simulations/baseline-scenario.json`](./simulations/baseline-scenario.json). It models a single-hop relay chain across these zones:
-
-- Sun
-- Mercury Zone
-- Earth Orbit
-- Ground Rectenna
-
-An earlier version routed through an intermediate Venus-zone relay (two laser hops); a technology-gap analysis ([`docs/tech-gaps/orbital-architecture.md`](./docs/tech-gaps/orbital-architecture.md)) proved compounding diffraction losses make any multi-hop split strictly worse than one direct hop, so the Venus relay was removed. See [`docs/tech-gaps/synthesis.md`](./docs/tech-gaps/synthesis.md) for the full reasoning.
-
-The comparison in [`simulations/failure-scenario.json`](./simulations/failure-scenario.json) shows the same architecture at worst-case (rather than typical) orbital geometry — a real, recurring effect of the collector's synodic cycle, not a fictional failure mode.
-
-## Current Demo Metrics
-
-The simulator loads its loss model directly from [`simulations/baseline-scenario.json`](./simulations/baseline-scenario.json) at runtime, so the numbers below can never silently drift from what the live demo computes. A worked example at the demo's minimum control thresholds:
-
-| Metric | Value |
-| --- | ---: |
-| Solar capture | 1,800 MW |
-| Delivered output | ~33 MW |
-| End-to-end efficiency | ~1.9% |
-| Beam integrity | ~34% |
-
-This is a dramatically different result from the earlier two-hop model (which delivered ~77 microwatts, ~4×10⁻¹²% efficiency — see git history). A four-discipline technology-gap analysis ([`docs/tech-gaps/`](./docs/tech-gaps/)) found that cutting to a single hop and building a genuinely large (500m) coherently-phased optical array closes the link to a meaningful, non-trivial efficiency — **if that array is actually built**, which is a real technology breakthrough, not yet demonstrated at anywhere near this scale. The loss model also now grounds the conversion-chain stages (solar-to-electric, laser conversion, rectenna, grid handoff) in cited real hardware figures instead of illustrative placeholders. See [`docs/tech-gaps/synthesis.md`](./docs/tech-gaps/synthesis.md) for what's real, extrapolated, and breakthrough-required.
-
-Current baseline loss categories, each tagged `grounded` (derived from physics/cited hardware) or `illustrative` (placeholder, not yet derived from a cited design):
-
-| Loss category | Basis |
-| --- | --- |
-| Collection gap | illustrative |
-| Thermal rejection | illustrative |
-| Solar-to-electric (PV) | **grounded** |
-| Electrical-to-laser conversion | **grounded** |
-| Beam divergence (Mercury→Earth direct hop) | **grounded** |
-| Earth-orbit receiver pointing | illustrative |
-| Microwave conversion | **grounded** |
-| Rectenna | **grounded** |
-| Grid handoff | **grounded** |
-
-## Safety Boundary
-
-Helios Relay Simulator is educational and conceptual. It is not real-world engineering guidance and does not provide deployment procedures, hardware construction instructions, or operational guidance for real power-beaming systems. See [`docs/safety-policy.md`](./docs/safety-policy.md) for the project boundary.
-
-## Roadmap
-
-The roadmap progresses from investor proof demo to scenario comparison, report generation, optimization, and research-prototype work. See [`docs/roadmap.md`](./docs/roadmap.md) for the current milestone framing.
-
-## Investor / Research Potential
-
-Helios is positioned around the simulation and optimization layer for future space-based power relay networks. The current browser prototype can support concept reviews, early scenario communication, research conversations, and evidence-driven iteration on what a more rigorous modeling product should expose next.
-
-## Local Setup
-
-The prototype loads its scenario configuration via `fetch`, so it must be served over HTTP rather than opened directly as a `file://` URL (browsers block local-file fetches). Run a basic local static server from this folder:
-
-```bash
-python -m http.server 8000
+```powershell
+npm start
 ```
 
-Then visit:
+Open http://127.0.0.1:8765. Alternatively, run `python -m http.server 8765 --bind 127.0.0.1`. Use HTTP; opening `index.html` directly will prevent scenario loading.
 
-```text
-http://localhost:8000
+Drag the spacecraft to orbit the camera; scroll to zoom. **Reset view** restores the starting position. **Slow orbit** is optional and respects reduced-motion preferences. Low-power quality limits rendering resolution. The panel slider uses 0° for a normal facing the Sun and 90° for an edge-on panel.
+
+Choose a scenario and route, then advance the mission with the main action button. Mission readouts show activated stages. The comparison, ledger and exports always describe the complete chain for the current inputs. Changing a scenario or route resets mission progress; changing a control updates the current calculation immediately.
+
+## Development and checks
+
+```powershell
+npm ci
+npm test
+npm run test:browser
+npm run report
+npm run build
+python -m pytest helios-relay-network/tests -q --basetemp=.test-tmp-check
 ```
 
-## License
+The browser suite uses installed Microsoft Edge. The model suite includes a Python parity check, so Python 3.10+ is also needed. The recovered calculator needs `python -m pip install -r helios-relay-network/requirements.txt` if its dependencies are absent. `npm run build` refreshes the pinned Three.js files under `vendor/` and copies the static app into `dist/`. No application framework migration is required.
 
-MIT License. See [`LICENSE`](./LICENSE).
+## Method and results
+
+The engine applies each retention fraction to the preceding stage's output. Captured solar power uses a cosine projection. Receiver optical-to-electrical conversion and ground-link capture are explicit stages. The sum of output and losses equals incident input within floating-point tolerance.
+
+At the supplied direct-route defaults (15° incidence, radiator setting 80, alignment proxy 0, reference conversion mode):
+
+| Scenario | Incident MW | Usable MW | Efficiency |
+|---|---:|---:|---:|
+| Baseline | 1,800 | 12.711533 | 0.706196% |
+| Degraded | 1,800 | 4.249284 | 0.236071% |
+| Hypothetical improved | 1,800 | 51.352428 | 2.852913% |
+
+Efficiency is usable electrical output divided by **incident solar power on the face-on reference area**. These values are not comparable to an efficiency quoted against electrical transmitter input. Regenerate [the sample report](reports/sample-output-report.md) with `npm run report` after changing inputs.
+
+All numerical conversion and capture fractions are hypothetical sensitivity inputs. Literature supports some modeling principles and the existence of small-scale experiments; it does not validate this network. [Assumptions](docs/simulation-assumptions.md), [mathematics](docs/mathematical-model.md), [references](docs/scientific-references.md) and [validation](docs/validation-report.md) describe the limits.
+
+## Repository structure
+
+| Location | Responsibility |
+|---|---|
+| `game.js`, `index.html`, `styles.css` | Retained mission sequence, 2D map and interface |
+| `src/model.js` | Pure calculation, input validation and reports |
+| `src/spacecraft.js` | Procedural 3D hardware, lighting and camera |
+| `simulations/*-scenario.json` | Three active scenarios; `legacy-*` files are archival |
+| `helios-relay-network/` | Recovered Python research calculator with its own assumptions |
+| `tests/` | Model, parity and browser checks |
+| `docs/`, `reports/` | Audit, technical documentation and generated examples |
+
+The Python time-series model remains a separate research tool. Its routing gates and thermal indices are placeholders, and its native scenario uses kW rather than MW. Its receiver, conditioning and capture stages informed the browser engine; a parity test checks matched static inputs. Do not mix its default outputs with the browser scenario results.
+
+## Research and commercial direction
+
+Possible uses include early architecture discussions, teaching, sensitivity studies and reproducible concept reviews. Aerospace teams, satellite operators, universities and public research organizations are prospective users, not established customers. The [investor summary](docs/investor-summary.md) sets out risks and milestones without assuming revenue, funding or partnerships.
+
+The next milestone is v0.2: source-traceable coefficients, independent technical review and model benchmarking. Later milestones cover mission analysis, optimization and an externally reviewed research prototype. See the [roadmap](docs/roadmap.md).
+
+## License and attribution
+
+Project code retains the [MIT license](LICENSE). Three.js is MIT-licensed with its notice in `vendor/three/LICENSE`. Earth imagery is credited to NASA Earth Observatory and is subject to NASA media-use guidance. See [asset sources](docs/asset-sources.md). No NASA or Caltech endorsement is implied.

@@ -1,0 +1,36 @@
+{
+  "name": "helios-relay-simulator",
+  "version": "0.1.0",
+  "description": "Helios Relay Simulator is a browser-based conceptual simulation prototype for modeling space-based solar power relay networks, including solar collection, relay transfer, energy losses, orbital receiving, and ground delivery.",
+  "main": "game.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "node --test tests/model.test.js",
+    "test:browser": "playwright test",
+    "build": "node scripts/build.js",
+    "start": "node scripts/serve.js",
+    "report": "node scripts/report.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/YUGISUNG/helios-relay-game.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/YUGISUNG/helios-relay-game/issues"
+  },
+  "homepage": "https://github.com/YUGISUNG/helios-relay-game#readme",
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "prettier": "3.10.2"
+  },
+  "private": true
+}

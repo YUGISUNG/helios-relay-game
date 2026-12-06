@@ -1,0 +1,14 @@
+# Changelog
+
+## 0.1.0 — Investor Proof of Concept — 2026-12-06
+
+- Preserved the six local simulator commits and recovered the calculator branch with its history.
+- Added a pure, validated power-budget engine with explicit incident-power denominator, receiver conversion and ground-link capture.
+- Replaced the arbitrary array-angle score with cosine incidence and aligned the 3D hinge behavior.
+- Added three scenarios, optional Venus relay stages, comparisons, a stage ledger and dynamic Markdown/JSON reports.
+- Added a procedural Three.js spacecraft, local NASA Earth imagery, bounded orbit controls, reset, quality options and 2D fallback.
+- Retained the nine-step mission sequence and network visualization.
+- Added model, cross-language parity and browser tests; retained the recovered Python tests.
+- Documented scientific limitations, historical corrections, asset credits and the research roadmap.
+
+The product release number 0.1.0 follows the requested investor milestone. Historical scenario version 0.3 remains archived and is not the current schema or evidence of a more mature release.

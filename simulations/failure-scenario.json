@@ -1,119 +1,79 @@
 {
-  "scenarioName": "Worst-Case Orbital Geometry Scenario",
-  "version": "0.3",
-  "description": "Comparison document only -- game.js loads baseline-scenario.json as its live configuration. This file shows the same single-hop candidate architecture at worst-case (maximum, non-blackout) orbital geometry rather than the typical-case distance used in the baseline scenario. Unlike the old 'relay pointing degradation' scenario this file previously modeled, this variation is not a fictional failure mode -- it is a real, predictable, recurring phase of the collector's ~124-day synodic cycle relative to Earth (docs/tech-gaps/orbital-architecture.md).",
+  "schemaVersion": 1,
+  "version": "0.1.0",
+  "scenarioName": "Degraded-performance network",
+  "description": "Lower capture and receiver conversion assumptions; a sensitivity case, not a predicted failure.",
   "simulationOnly": true,
-  "zones": ["Sun", "Mercury Zone", "Earth Orbit", "Ground Rectenna"],
-  "architectureNote": "Same single-hop architecture as baseline-scenario.json -- see that file's architectureNote for why the Venus relay was removed.",
-  "solarCaptureMW": 1800,
-  "beamAssumptions": {
-    "collectorToEarthHop": {
-      "wavelengthNm": 1064,
-      "distanceAU": 1.4,
-      "distanceRangeAU": { "min": 0.6, "typical": 1.077, "max": 1.4 },
-      "transmitApertureM": 500,
-      "receiveApertureM": 500,
-      "note": "Same array as baseline-scenario.json, evaluated at the maximum (worst-case, non-blackout) hop distance in the ~124-day synodic cycle rather than the typical distance. As the collector-Earth geometry approaches theta=180 degrees (the Sun physically between collector and Earth), a real solar-conjunction blackout occurs -- analogous to NASA's recurring ~2-week Mars comms blackouts every ~26 months. This scenario models the worst *working* geometry just short of that blackout, not the blackout itself, which is a hard zero not represented here."
-    }
+  "incidentSolarMW": 1800,
+  "route": "direct",
+  "controls": {
+    "angle": 15,
+    "radiator": 80,
+    "alignment": 0,
+    "frequency": "reference"
   },
-  "stages": [
+  "efficiencies": {
+    "thermal": 0.93,
+    "solarToElectric": 0.32,
+    "conditioning": 0.95,
+    "laser": 0.32,
+    "spaceCapture": 0.18,
+    "receiver": 0.4,
+    "downlinkCapture": 0.65,
+    "rectenna": 0.87,
+    "grid": 0.95,
+    "venusCapture": 0.7,
+    "venusReceiver": 0.5,
+    "venusBuffer": 0.85,
+    "venusRetransmit": 0.5
+  },
+  "downlinkModes": {
+    "conservative": 0.65,
+    "reference": 0.72,
+    "optimistic": 0.8
+  },
+  "assumptions": [
     {
-      "id": "collectionGap",
-      "label": "Collection gap",
-      "kind": "controlFormula",
-      "control": "angle",
-      "basis": "illustrative",
-      "note": "Driven by the solar-array-angle control in the live demo. Represents off-pointing collection loss; not derived from a specific collector optical design."
+      "id": "power",
+      "basis": "hypothetical",
+      "statement": "1800 MW is incident solar power on the face-on collector reference area; no area or mission feasibility is implied."
     },
     {
-      "id": "thermalRejection",
-      "label": "Thermal rejection",
-      "kind": "controlFormula",
-      "control": "thermal",
-      "basis": "illustrative",
-      "note": "Driven by the radiator-extension control in the live demo. Placeholder for waste-heat rejection loss; not derived from a radiator area or thermal-system model."
+      "id": "angle",
+      "basis": "literature-supported principle",
+      "statement": "Projected area follows max(0, cos(theta)); theta is the panel-normal angle to sunlight. Shadowing and temperature dependence are omitted."
     },
     {
-      "id": "solarToElectric",
-      "label": "Solar-to-electric (PV)",
-      "kind": "fixedFraction",
-      "lossFraction": 0.68,
-      "basis": "grounded",
-      "note": "Same as baseline-scenario.json -- see that file for citations."
+      "id": "stages",
+      "basis": "hypothetical",
+      "statement": "All stage fractions are sensitivity inputs. No stage efficiency or complete system is independently validated."
     },
     {
-      "id": "mercuryLaser",
-      "label": "Electrical-to-laser conversion",
-      "kind": "fixedFraction",
-      "lossFraction": 0.68,
-      "basis": "grounded",
-      "note": "Same as baseline-scenario.json -- see that file for citations."
+      "id": "thermal",
+      "basis": "hypothetical",
+      "statement": "Radiator setting scales a retention factor; this is not a temperature or thermal-system calculation."
     },
     {
-      "id": "beamDivergence",
-      "label": "Beam divergence (Mercury→Earth direct hop)",
-      "kind": "diffraction",
-      "hop": "collectorToEarthHop",
-      "basis": "grounded",
-      "note": "Same 500 m array as baseline-scenario.json, evaluated at the 1.4 AU worst-case distance instead of the 1.077 AU typical distance. Retained fraction drops from ~35.7% to ~21.1%."
-    },
-    {
-      "id": "receiverPointing",
-      "label": "Earth-orbit receiver pointing",
-      "kind": "controlFormula",
-      "control": "alignment",
-      "basis": "illustrative",
-      "note": "Same as baseline-scenario.json -- see that file for the point-ahead pointing caveat."
-    },
-    {
-      "id": "microwaveConversion",
-      "label": "Microwave conversion",
-      "kind": "controlFormula",
-      "control": "frequency",
-      "basis": "grounded",
-      "note": "Same as baseline-scenario.json -- see that file for citations."
-    },
-    {
-      "id": "rectenna",
-      "label": "Rectenna",
-      "kind": "fixedFraction",
-      "lossFraction": 0.13,
-      "basis": "grounded",
-      "note": "Same as baseline-scenario.json -- see that file for citations."
-    },
-    {
-      "id": "gridHandoff",
-      "label": "Grid handoff",
-      "kind": "fixedFraction",
-      "lossFraction": 0.05,
-      "basis": "grounded",
-      "note": "Same as baseline-scenario.json -- see that file for citations."
+      "id": "route",
+      "basis": "hypothetical",
+      "statement": "Optional Venus conversion stages preserve the original vision; fixed capture fractions cannot establish which real architecture performs best."
     }
   ],
-  "controlAssumptions": {
-    "arrayYieldPercent": 88,
-    "thermalMarginC": 12,
-    "relayAlignmentAccuracyPercent": 94,
-    "downlinkMode": "adaptive",
-    "note": "Identical control assumptions to baseline-scenario.json -- only the orbital geometry (hop distance) differs, isolating the effect of the synodic-cycle swing."
-  },
-  "computedExample": {
-    "capturedMW": 1584,
-    "thermaledMW": 1473.12,
-    "postSolarToElectricMW": 471.4,
-    "postLaserConversionMW": 150.85,
-    "postBeamDivergenceMW": 31.83,
-    "postReceiverPointingMW": 29.92,
-    "postMicrowaveConversionMW": 23.94,
-    "postRectennaMW": 20.82,
-    "deliveredMW": 19.78,
-    "endToEndEfficiencyPercent": 1.10,
-    "beamIntegrityPercent": 19.83,
-    "note": "Same chain as baseline-scenario.json except the beam-divergence stage uses 1.4 AU instead of 1.077 AU. Delivered output drops from ~33.46 MW to ~19.78 MW (roughly 1.7x worse) purely from orbital geometry -- a real, predictable, recurring effect, not a fictional degradation."
-  },
-  "notes": [
-    "This models a real, recurring orbital-geometry phase, not a fictional failure mode.",
-    "The purpose is to demonstrate how delivered power varies continuously over the collector's synodic cycle once scenario switching is implemented (roadmap v0.2).",
-    "This file must remain simulation-only and must not be used as real-world engineering guidance."
+  "sources": [
+    {
+      "title": "NASA OTPS: Space-Based Solar Power (2024)",
+      "url": "https://www.nasa.gov/organizations/otps/space-based-solar-power-report/",
+      "scope": "System-level challenges and research context; does not validate these coefficients."
+    },
+    {
+      "title": "Caltech: Space Solar Power Demonstrator (2023)",
+      "url": "https://www.caltech.edu/about/news/in-a-first-caltechs-space-solar-power-demonstrator-wirelessly-transmits-power-in-space",
+      "scope": "Experimental wireless transfer precedent; not evidence for interplanetary delivery."
+    },
+    {
+      "title": "PVsyst documentation: Cosine Effect",
+      "url": "https://www.pvsyst.com/help/project-design/shadings/backtracking-strategy/cosine-effect.html",
+      "scope": "Supports the projected-area relationship only; no support for numerical conversion efficiencies."
+    }
   ]
 }

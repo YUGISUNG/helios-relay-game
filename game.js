@@ -1,3 +1,12 @@
+import {
+  simulate,
+  validateScenario,
+  incidenceFraction,
+  reportMarkdown,
+} from "./src/model.js";
+let scenarios = {},
+  fullResult = null,
+  spacecraftView = null;
 const canvas = document.querySelector("#sim-canvas");
 const ctx = canvas.getContext("2d");
 
@@ -23,16 +32,13 @@ const els = {
   metricCaptured: document.querySelector("#metric-captured"),
   metricIntegrity: document.querySelector("#metric-integrity"),
   metricEarth: document.querySelector("#metric-earth"),
-  metricOutput: document.querySelector("#metric-output")
+  metricOutput: document.querySelector("#metric-output"),
 };
 
-const AU_METERS = 1.495978707e11;
 let BASE_SOLAR_MW = 1800;
 let CONFIG = null;
 
-// Single direct hop: Sun(0) -> Mercury Zone(1) -> Earth Orbit(2) -> Ground Rectenna(3).
-// The Venus-zone relay was removed after docs/tech-gaps/orbital-architecture.md proved
-// two compounding diffraction losses are always worse than one, for any aperture.
+// Mission route stages; optional Venus relay is handled by renderRoute.
 const ROUTE_TO_ZONE = {
   sun: 0,
   deploy: 1,
@@ -43,7 +49,7 @@ const ROUTE_TO_ZONE = {
   convert: 2,
   rectenna: 3,
   deliver: 3,
-  review: 3
+  review: 3,
 };
 
 const steps = [
@@ -51,95 +57,104 @@ const steps = [
     id: "deploy",
     title: "Deploy Helios Collector near Mercury's orbital region.",
     body: "Launch the collector into the high-flux solar lane inside Mercury's orbital region.",
-    summary: "The mission starts by placing a solar collector close to the Sun, near Mercury's orbit, where sunlight is much stronger than it is near Earth. When you deploy it, the network gains a source of energy that can feed every later step.",
+    summary:
+      "The mission starts by placing a solar collector close to the Sun, near Mercury's orbit, where sunlight is much stronger than it is near Earth. When you deploy it, the network gains a source of energy that can feed every later step.",
     action: "Deploy Helios Collector",
-    done: "Collector deployed near Mercury."
+    done: "Collector deployed near Mercury.",
   },
   {
     id: "angle",
     title: "Angle solar arrays toward the Sun.",
     body: "Collector output rises when the array face is square to incoming sunlight.",
-    summary: "Solar panels work best when their flat faces point directly at the Sun. In this step, you adjust the array angle so more sunlight hits the panels and less energy is wasted before conversion even begins.",
+    summary:
+      "Solar panels work best when their flat faces point directly at the Sun. In this step, you adjust the array angle so more sunlight hits the panels and less energy is wasted before conversion even begins.",
     action: "Lock solar array angle",
     control: "angle",
-    done: "Array angle locked."
+    done: "Array angle locked.",
   },
   {
     id: "thermal",
-    title: "Check thermal margin.",
-    body: "Radiators must reject waste heat before the collector can transmit high-density power.",
-    summary: "Collecting this much sunlight makes the spacecraft heat up. The radiator setting shows whether the collector can dump extra heat into space, which keeps the equipment from overheating during transmission.",
-    action: "Approve thermal margin",
+    title: "Check the thermal retention assumption.",
+    body: "Adjust the illustrative radiator setting; this model does not calculate a physical temperature.",
+    summary:
+      "Conversion losses include waste heat. Here the radiator control changes an assumed retention factor. The reserve index is a tutorial proxy, not a thermal safety assessment.",
+    action: "Confirm radiator setting",
     control: "thermal",
-    done: "Thermal margin approved."
+    done: "Radiator assumption recorded.",
   },
   {
     id: "laser",
-    title: "Authorize direct laser transmission to Gaia Earth Receiver.",
-    body: "The collector converts sunlight to electricity, electricity to a laser beam, and sends it in one direct hop across interplanetary space to Earth orbit.",
-    summary: "After the collector is aimed and cooled, its solar cells make electricity, and that electricity drives a tightly focused laser. There is no intermediate relay stop anymore -- the beam travels in a single direct hop all the way to Earth orbit, because splitting the trip into more hops was found to lose even more power, not less.",
-    action: "Authorize laser transmission",
-    done: "Direct Mercury-to-Earth laser transmission active."
+    title: "Evaluate optical transfer to Earth orbit.",
+    body: "The configured route applies collection, conversion, conditioning and abstract link-capture losses.",
+    summary:
+      "The direct route links Mercury and Earth. The optional Venus route adds reception, buffering and retransmission stages from the recovered calculator. Fixed capture fractions make this a sensitivity comparison, not a proof of the best physical route.",
+    action: "Evaluate transfer",
+    done: "Configured transfer stages evaluated.",
   },
   {
     id: "align",
     title: "Confirm Earth-orbit receiver acquisition.",
-    body: "Gaia Earth Receiver needs a precise pointing lock to catch a beam that has spread out over an interplanetary distance.",
-    summary: "By the time the beam reaches Earth orbit it has already spread out over a huge distance, so the receiver has to point very accurately to catch as much of it as possible. Even a small pointing error here wastes power that the beam-spreading physics didn't already claim.",
+    body: "The alignment proxy reduces the fraction retained at the receiver. It is not an operational pointing model.",
+    summary:
+      "This control is an abstract sensitivity factor. Real capture depends on geometry, diffraction and tracking that this version does not solve. Optical power received is converted to electricity before microwave conversion.",
     action: "Confirm receiver acquisition",
     control: "alignment",
-    done: "Earth-orbit receiver acquisition confirmed."
+    done: "Earth-orbit receiver acquisition confirmed.",
   },
   {
     id: "convert",
     title: "Convert laser power to microwave downlink.",
     body: "Gaia Earth Receiver converts laser input into an atmospheric microwave beam.",
-    summary: "A laser is useful in space, but a microwave beam is better for sending power through Earth's atmosphere to a wide receiving field. This step chooses the downlink mode and converts the energy into a safer, broader beam.",
+    summary:
+      "Choose a hypothetical electrical-to-microwave conversion fraction. Receiver conversion and ground-link capture are separate loss stages. These assumptions establish neither propagation performance nor safety.",
     action: "Convert to microwave",
     control: "frequency",
-    done: "Microwave conversion online."
+    done: "Microwave conversion online.",
   },
   {
     id: "rectenna",
     title: "Activate ground rectenna.",
     body: "The rectenna field opens its phased receiving grid and prepares grid-scale conversion.",
-    summary: "A rectenna is a field of antennas that receives microwave energy and turns it into electric current. Activating it prepares the ground system to catch the downlink instead of letting that energy spread out and disappear.",
+    summary:
+      "A rectenna is a field of antennas that receives microwave energy and turns it into electric current. Activating it prepares the ground system to catch the downlink instead of letting that energy spread out and disappear.",
     action: "Activate rectenna",
-    done: "Ground rectenna activated."
+    done: "Ground rectenna activated.",
   },
   {
     id: "deliver",
     title: "Deliver usable electricity.",
-    body: "Conditioned output moves from rectenna storage into the terrestrial grid.",
-    summary: "The electricity from the rectenna is cleaned up, stored briefly, and sent into a grid connection. This is the point where space-collected solar power becomes usable electricity for homes, labs, or industry.",
+    body: "A final conditioning fraction converts rectenna output to simulated usable electrical power.",
+    summary:
+      "The last stage applies a grid-conditioning fraction. The result is simulated usable electrical power; storage, demand and real grid behavior are outside this model.",
     action: "Deliver usable electricity",
-    done: "Usable electricity delivered."
+    done: "Usable electricity delivered.",
   },
   {
     id: "review",
     title: "Review energy losses and efficiency.",
     body: "Inspect the complete relay chain and compare transfer losses across each stage.",
-    summary: "No energy system is perfect, so the final review shows where power was lost: collection angle, heat control, solar-to-electric conversion, laser conversion, beam divergence over the interplanetary hop, receiver pointing, and delivery. The goal is to see how much of the original solar energy became useful electricity.",
+    summary:
+      "No energy system is perfect, so the final review shows where power was lost: collection angle, heat control, solar-to-electric conversion, laser conversion, abstract link capture, receiver pointing, and delivery. The goal is to see how much of the original solar energy became useful electricity.",
     action: "Run efficiency review",
-    done: "Efficiency review complete."
-  }
+    done: "Efficiency review complete.",
+  },
 ];
 
 const points = {
   collector: { x: 342, y: 304 },
   receiver: { x: 912, y: 270 },
   rectenna: { x: 1082, y: 575 },
-  city: { x: 1192, y: 588 }
+  city: { x: 1192, y: 588 },
 };
 
 const state = {
   step: 0,
   completed: new Set(),
   controls: {
-    angle: 70,
-    radiator: 58,
-    alignment: 7,
-    frequency: ""
+    angle: 15,
+    radiator: 80,
+    alignment: 0,
+    frequency: "reference",
   },
   feedback: "",
   metrics: {},
@@ -148,37 +163,47 @@ const state = {
   startedAt: performance.now(),
   lastFrame: performance.now(),
   collectorProgress: 0,
-  reviewOpen: false
+  reviewOpen: false,
 };
 
 async function loadConfig() {
-  const response = await fetch("simulations/baseline-scenario.json");
-  if (!response.ok) {
-    throw new Error(`Failed to load scenario config: ${response.status}`);
-  }
-  const scenario = await response.json();
-  return { ...scenario, stages: new Map(scenario.stages.map((stage) => [stage.id, stage])) };
+  await Promise.all(
+    ["baseline", "failure", "improved"].map(async (name) => {
+      const response = await fetch(`simulations/${name}-scenario.json`);
+      if (!response.ok) throw Error(`Scenario ${name}: ${response.status}`);
+      scenarios[name] = validateScenario(await response.json());
+    }),
+  );
+  return scenarios.baseline;
 }
 
 async function init() {
   CONFIG = await loadConfig();
-  BASE_SOLAR_MW = CONFIG.solarCaptureMW;
+  BASE_SOLAR_MW = CONFIG.incidentSolarMW;
+  state.controls = { ...CONFIG.controls };
+  state.route = CONFIG.route;
+  setupWorkspace();
 
   state.stars = Array.from({ length: 140 }, () => ({
     x: Math.random() * canvas.width,
     y: Math.random() * canvas.height,
     r: 0.6 + Math.random() * 1.6,
-    a: 0.22 + Math.random() * 0.68
+    a: 0.22 + Math.random() * 0.68,
   }));
 
   els.objectiveList.innerHTML = steps
-    .map((step, index) => `<li class="objective-item" data-step="${index}"><span>${index + 1}</span><span>${step.title}</span></li>`)
+    .map(
+      (step, index) =>
+        `<li class="objective-item" data-step="${index}"><span>${index + 1}</span><span>${step.title}</span></li>`,
+    )
     .join("");
 
   els.primaryAction.addEventListener("click", completeCurrentStep);
   els.backAction.addEventListener("click", goBack);
   els.resetAction.addEventListener("click", resetMission);
-  canvas.addEventListener("pointerdown", () => canvas.focus({ preventScroll: true }));
+  canvas.addEventListener("pointerdown", () =>
+    canvas.focus({ preventScroll: true }),
+  );
 
   computeMetrics();
   render();
@@ -220,14 +245,12 @@ function goBack() {
 function resetMission() {
   state.step = 0;
   state.completed = new Set();
-  state.controls.angle = 70;
-  state.controls.radiator = 58;
-  state.controls.alignment = 7;
-  state.controls.frequency = "";
+  state.controls = { ...CONFIG.controls };
   state.feedback = "";
   state.collectorProgress = 0;
   state.reviewOpen = false;
   state.particles = [];
+  syncInputs();
   computeMetrics();
   render();
 }
@@ -253,10 +276,10 @@ function readinessMessage(step) {
     return "Solar yield needs at least 88% before lock.";
   }
   if (step.control === "thermal") {
-    return "Thermal margin needs at least +12 C before transfer.";
+    return "Tutorial reserve index needs at least 12 before transfer.";
   }
   if (step.control === "alignment") {
-    return "Receiver pointing accuracy needs at least 94% before conversion.";
+    return "Alignment retention proxy needs at least 94% before conversion.";
   }
   if (step.control === "frequency") {
     return "Select a downlink mode before conversion.";
@@ -283,90 +306,7 @@ function render() {
 }
 
 function renderControls(step) {
-  if (step.control === "angle") {
-    els.stepControls.innerHTML = `
-      <div class="control-field">
-        <label for="array-angle"><span>Solar array angle</span><strong>${state.controls.angle}&deg;</strong></label>
-        <input id="array-angle" type="range" min="55" max="120" value="${state.controls.angle}" step="1">
-      </div>
-      <div class="readout">
-        <div class="readout-line"><span>Array yield</span><strong>${arrayScore()}%</strong></div>
-        <div class="readout-line"><span>Collector potential</span><strong>${formatPower(BASE_SOLAR_MW * arrayScore() / 100)}</strong></div>
-      </div>`;
-    document.querySelector("#array-angle").addEventListener("input", (event) => {
-      state.controls.angle = Number(event.target.value);
-      computeMetrics();
-      render();
-    });
-    return;
-  }
-
-  if (step.control === "thermal") {
-    els.stepControls.innerHTML = `
-      <div class="control-field">
-        <label for="radiator-extension"><span>Radiator extension</span><strong>${state.controls.radiator}%</strong></label>
-        <input id="radiator-extension" type="range" min="35" max="100" value="${state.controls.radiator}" step="1">
-      </div>
-      <div class="readout">
-        <div class="readout-line"><span>Thermal margin</span><strong>${formatMargin(thermalMargin())}</strong></div>
-        <div class="readout-line"><span>Heat rejection</span><strong>${thermalScore()}%</strong></div>
-      </div>`;
-    document.querySelector("#radiator-extension").addEventListener("input", (event) => {
-      state.controls.radiator = Number(event.target.value);
-      computeMetrics();
-      render();
-    });
-    return;
-  }
-
-  if (step.control === "alignment") {
-    els.stepControls.innerHTML = `
-      <div class="control-field">
-        <label for="relay-alignment"><span>Receiver bearing correction</span><strong>${state.controls.alignment.toFixed(1)}&deg;</strong></label>
-        <input id="relay-alignment" type="range" min="-12" max="12" value="${state.controls.alignment}" step="0.5">
-      </div>
-      <div class="readout">
-        <div class="readout-line"><span>Pointing accuracy</span><strong>${alignmentScore()}%</strong></div>
-        <div class="readout-line"><span>Pointing loss</span><strong>${Math.max(0, 100 - alignmentScore())}%</strong></div>
-      </div>`;
-    document.querySelector("#relay-alignment").addEventListener("input", (event) => {
-      state.controls.alignment = Number(event.target.value);
-      computeMetrics();
-      render();
-    });
-    return;
-  }
-
-  if (step.control === "frequency") {
-    const options = [
-      ["2.45", "2.45 GHz"],
-      ["5.8", "5.8 GHz"],
-      ["adaptive", "Adaptive"]
-    ];
-    els.stepControls.innerHTML = `
-      <div class="control-label"><span>Downlink mode</span><strong>${frequencyLabel()}</strong></div>
-      <div class="segmented">
-        ${options.map(([value, label]) => `<button type="button" data-frequency="${value}" class="${state.controls.frequency === value ? "selected" : ""}">${label}</button>`).join("")}
-      </div>
-      <div class="readout">
-        <div class="readout-line"><span>Conversion efficiency</span><strong>${Math.round(frequencyEfficiency() * 100)}%</strong></div>
-        <div class="readout-line"><span>Atmospheric fit</span><strong>${frequencyFit()}</strong></div>
-      </div>`;
-    document.querySelectorAll("[data-frequency]").forEach((button) => {
-      button.addEventListener("click", () => {
-        state.controls.frequency = button.dataset.frequency;
-        computeMetrics();
-        render();
-      });
-    });
-    return;
-  }
-
-  els.stepControls.innerHTML = `
-    <div class="readout">
-      <div class="readout-line"><span>Active zone</span><strong>${activeZoneLabel()}</strong></div>
-      <div class="readout-line"><span>Network status</span><strong>${networkStatus()}</strong></div>
-    </div>`;
+  els.stepControls.innerHTML = `<div class="readout"><div class="readout-line"><span>Projected capture</span><strong>${arrayScore().toFixed(1)}%</strong></div><div class="readout-line"><span>Mission state</span><strong>${networkStatus()}</strong></div></div>`;
 }
 
 function renderObjectives() {
@@ -380,10 +320,17 @@ function renderObjectives() {
 }
 
 function renderRoute() {
-  const activeZone = ROUTE_TO_ZONE[steps[state.step].id] ?? 0;
-  els.routeList.querySelectorAll("li").forEach((item, index) => {
-    item.classList.toggle("active", index === activeZone);
-    item.classList.toggle("complete", index < activeZone);
+  const zone = ROUTE_TO_ZONE[steps[state.step].id] ?? 0;
+  const order = ["sun", "mercury", "earth", "ground"];
+  els.routeList.querySelectorAll("li").forEach((item) => {
+    const name = item.dataset.zone;
+    item.hidden = name === "venus" && state.route !== "venus";
+    const idx = order.indexOf(name);
+    item.classList.toggle(
+      "active",
+      name === "venus" ? zone === 2 : idx === zone,
+    );
+    item.classList.toggle("complete", idx >= 0 && idx < zone);
   });
 }
 
@@ -391,7 +338,10 @@ function renderMetrics() {
   const m = state.metrics;
   els.hudEfficiency.textContent = formatPercent(m.efficiency);
   els.hudDelivered.textContent = formatPower(m.delivered);
-  els.hudThermal.textContent = state.completed.has("thermal") || steps[state.step].id === "thermal" ? formatMargin(thermalMargin()) : "--";
+  els.hudThermal.textContent =
+    state.completed.has("thermal") || steps[state.step].id === "thermal"
+      ? formatMargin(thermalMargin())
+      : "--";
   els.metricCaptured.textContent = formatPower(m.captured);
   els.metricIntegrity.textContent = formatPercent(m.integrity);
   els.metricEarth.textContent = formatPower(m.received);
@@ -410,10 +360,11 @@ function renderReview() {
   const rows = lossRows();
   const maxLoss = Math.max(...rows.map((row) => row.loss), 1);
   const dominant = rows.reduce((a, b) => (b.loss > a.loss ? b : a), rows[0]);
-  els.reviewCallout.textContent = `${dominant.label} accounts for the largest single loss (${formatPower(dominant.loss)} of ${formatPower(BASE_SOLAR_MW)} captured potential). See docs/tech-gaps/synthesis.md for the technology-gap analysis behind this architecture.`;
-  els.lossList.innerHTML = rows.map((row) => {
-    const pct = Math.round((row.loss / maxLoss) * 100);
-    return `
+  els.reviewCallout.textContent = `${dominant.label} accounts for the largest single loss (${formatPower(dominant.loss)} of ${formatPower(BASE_SOLAR_MW)} incident solar power). See docs/mathematical-model.md for the current model and its limits.`;
+  els.lossList.innerHTML = rows
+    .map((row) => {
+      const pct = Math.round((row.loss / maxLoss) * 100);
+      return `
       <div class="loss-row">
         <div class="loss-row-main">
           <span class="loss-label">${row.label}<span class="basis-tag basis-${row.basis}">${row.basis}</span></span>
@@ -422,128 +373,85 @@ function renderReview() {
         </div>
         <p class="loss-note">${row.note}</p>
       </div>`;
-  }).join("");
+    })
+    .join("");
 }
 
 function computeMetrics() {
-  const done = (id) => state.completed.has(id);
-  const captured = done("deploy") ? BASE_SOLAR_MW * (done("angle") ? arrayScore() / 100 : 0.22) : 0;
-  const thermaled = done("thermal") ? captured * (thermalScore() / 100) : 0;
-  const electric = done("laser") ? thermaled * fixedRetainedFraction("solarToElectric") : 0;
-  const laserOut = done("laser") ? electric * fixedRetainedFraction("mercuryLaser") : 0;
-  const diverged = done("laser") ? laserOut * beamDivergenceRetainedFraction("collectorToEarthHop") : 0;
-  const received = done("align") ? diverged * (alignmentScore() / 100) : 0;
-  const microwave = done("convert") ? received * frequencyEfficiency() : 0;
-  const rectenna = done("rectenna") ? microwave * fixedRetainedFraction("rectenna") : 0;
-  const delivered = done("deliver") ? rectenna * fixedRetainedFraction("gridHandoff") : 0;
-  const integrity = done("laser")
-    ? beamDivergenceRetainedFraction("collectorToEarthHop") * (done("align") ? alignmentScore() / 100 : 1) * 100
-    : 0;
-  const efficiency = delivered ? (delivered / BASE_SOLAR_MW) * 100 : 0;
-
+  fullResult = simulate(CONFIG, { ...state.controls, route: state.route });
+  const out = (id) => fullResult.stages.find((x) => x.id === id)?.outputMW ?? 0;
+  const at = (gate, id) => (state.completed.has(gate) ? out(id) : 0);
   state.metrics = {
-    captured,
-    thermaled,
-    electric,
-    laserOut,
-    diverged,
-    received,
-    microwave,
-    rectenna,
-    delivered,
-    integrity,
-    efficiency
+    captured: at("deploy", "collectionGap"),
+    thermaled: at("thermal", "thermalRejection"),
+    electric: at("laser", "solarToElectric"),
+    laserOut: at("laser", "mercuryLaser"),
+    diverged: at("laser", "beamDivergence"),
+    received: at("align", "receiverPointing"),
+    microwave: at("convert", "microwaveConversion"),
+    rectenna: at("rectenna", "rectenna"),
+    delivered: at("deliver", "gridHandoff"),
+    integrity: state.completed.has("laser")
+      ? CONFIG.efficiencies.spaceCapture * alignmentScore()
+      : 0,
+    efficiency: state.completed.has("deliver")
+      ? fullResult.efficiencyPercent
+      : 0,
   };
+  renderWorkspace();
 }
 
 function lossRows() {
-  const m = state.metrics;
-  const rows = [
-    ["collectionGap", Math.max(0, BASE_SOLAR_MW - m.captured)],
-    ["thermalRejection", Math.max(0, m.captured - m.thermaled)],
-    ["solarToElectric", Math.max(0, m.thermaled - m.electric)],
-    ["mercuryLaser", Math.max(0, m.electric - m.laserOut)],
-    ["beamDivergence", Math.max(0, m.laserOut - m.diverged)],
-    ["receiverPointing", Math.max(0, m.diverged - m.received)],
-    ["microwaveConversion", Math.max(0, m.received - m.microwave)],
-    ["rectenna", Math.max(0, m.microwave - m.rectenna)],
-    ["gridHandoff", Math.max(0, m.rectenna - m.delivered)]
-  ];
-  return rows.map(([id, loss]) => {
-    const meta = stage(id);
-    return { label: meta.label, loss, basis: meta.basis, note: meta.note };
-  });
+  return fullResult.stages.map((x) => ({
+    label: x.label,
+    loss: x.lossMW,
+    basis: x.basis,
+    note: `Retained ${(x.retained * 100).toFixed(2)}% of this stage's input. ${x.basis === "hypothetical" ? "Sensitivity input; not validated performance." : "Projected area only; no shadowing model."}`,
+  }));
 }
 
 function arrayScore() {
-  return clamp(Math.round(100 - Math.abs(state.controls.angle - 88) * 2.7), 42, 99);
+  return incidenceFraction(state.controls.angle) * 100;
 }
 
 function thermalMargin() {
-  return Math.round((state.controls.radiator - 52) * 0.72 - (100 - arrayScore()) * 0.08);
+  return Math.round((state.controls.radiator - 52) * 0.72);
 }
 
 function thermalScore() {
-  return clamp(Math.round(90 + Math.min(thermalMargin(), 30) * 0.23), 86, 97);
+  return (
+    CONFIG.efficiencies.thermal *
+    (0.85 + (0.15 * state.controls.radiator) / 100) *
+    100
+  );
 }
 
 function alignmentScore() {
-  return clamp(Math.round(100 - Math.abs(state.controls.alignment) * 5.8), 30, 100);
+  return Math.max(0, 1 - Math.abs(state.controls.alignment) / 12) * 100;
 }
 
 function stage(id) {
-  return CONFIG.stages.get(id);
+  return fullResult.stages.find((s) => s.id === id);
 }
 
 function fixedRetainedFraction(id) {
-  return 1 - stage(id).lossFraction;
+  return stage(id).retained;
 }
 
-function beamDivergenceRetainedFraction(hopKey) {
-  const a = CONFIG.beamAssumptions[hopKey];
-  const wavelengthM = a.wavelengthNm * 1e-9;
-  const distanceM = a.distanceAU * AU_METERS;
-  const spotDiameterM = (2.44 * wavelengthM * distanceM) / a.transmitApertureM;
-  return Math.min(1, Math.pow(a.receiveApertureM / spotDiameterM, 2));
+function beamDivergenceRetainedFraction() {
+  return CONFIG.efficiencies.spaceCapture;
 }
 
 function frequencyEfficiency() {
-  if (state.controls.frequency === "2.45") {
-    return 0.65;
-  }
-  if (state.controls.frequency === "5.8") {
-    return 0.72;
-  }
-  if (state.controls.frequency === "adaptive") {
-    return 0.80;
-  }
-  return 0;
+  return CONFIG.downlinkModes[state.controls.frequency];
 }
 
 function frequencyLabel() {
-  if (state.controls.frequency === "2.45") {
-    return "2.45 GHz";
-  }
-  if (state.controls.frequency === "5.8") {
-    return "5.8 GHz";
-  }
-  if (state.controls.frequency === "adaptive") {
-    return "Adaptive";
-  }
-  return "Not selected";
+  return state.controls.frequency;
 }
 
 function frequencyFit() {
-  if (state.controls.frequency === "2.45") {
-    return "Wide beam";
-  }
-  if (state.controls.frequency === "5.8") {
-    return "Focused";
-  }
-  if (state.controls.frequency === "adaptive") {
-    return "Balanced";
-  }
-  return "Pending";
+  return "Hypothetical";
 }
 
 function activeZoneLabel() {
@@ -575,15 +483,22 @@ function loop(now) {
     state.collectorProgress = Math.min(1, state.collectorProgress + dt * 1.1);
   }
 
-  updateParticles(dt);
-  draw(now / 1000);
+  if (!document.hidden && !canvas.hidden) {
+    updateParticles(dt);
+    draw(now / 1000);
+  }
   requestAnimationFrame(loop);
 }
 
 function updateParticles(dt) {
   const activePaths = [];
   if (state.completed.has("laser")) {
-    activePaths.push([points.collector, points.receiver, "#ff6f7d"]);
+    if (state.route === "venus") {
+      activePaths.push(
+        [points.collector, { x: 625, y: 190 }, "#ff6f7d"],
+        [{ x: 625, y: 190 }, points.receiver, "#ff6f7d"],
+      );
+    } else activePaths.push([points.collector, points.receiver, "#ff6f7d"]);
   }
   if (state.completed.has("convert")) {
     activePaths.push([points.receiver, points.rectenna, "#5fd4ff"]);
@@ -594,7 +509,14 @@ function updateParticles(dt) {
 
   for (const path of activePaths) {
     if (Math.random() < dt * 8) {
-      state.particles.push({ a: path[0], b: path[1], t: 0, speed: 0.55 + Math.random() * 0.45, color: path[2], size: 2 + Math.random() * 2 });
+      state.particles.push({
+        a: path[0],
+        b: path[1],
+        t: 0,
+        speed: 0.55 + Math.random() * 0.45,
+        color: path[2],
+        size: 2 + Math.random() * 2,
+      });
     }
   }
 
@@ -618,6 +540,13 @@ function draw(time) {
   drawParticles();
   drawEnergyFlowPanel(time);
   drawCurrentFocus(time);
+  ctx.fillStyle = "#b0c0cc";
+  ctx.font = "12px system-ui";
+  ctx.fillText(
+    "Schematic connections · not visible beams or real scale",
+    20,
+    700,
+  );
 }
 
 function drawSpace(time) {
@@ -658,7 +587,7 @@ function drawRouteBands() {
     { x: 0, w: 260, label: "Sun" },
     { x: 260, w: 320, label: "Mercury Zone" },
     { x: 580, w: 460, label: "Earth Orbit" },
-    { x: 1040, w: 240, label: "Ground Rectenna" }
+    { x: 1040, w: 240, label: "Ground Rectenna" },
   ];
   ctx.save();
   ctx.font = "700 16px Inter, system-ui, sans-serif";
@@ -709,11 +638,16 @@ function drawSun(time) {
     const r1 = radius + 8 + Math.sin(time * 2 + i) * 8;
     const r2 = radius + 26 + Math.cos(time * 2.4 + i) * 10;
     ctx.beginPath();
-    ctx.arc(Math.cos(a) * 8, Math.sin(a) * 8, r1 + i % 2 * 5, a, a + 0.28);
+    ctx.arc(Math.cos(a) * 8, Math.sin(a) * 8, r1 + (i % 2) * 5, a, a + 0.28);
     ctx.stroke();
     ctx.beginPath();
     ctx.moveTo(Math.cos(a) * r1, Math.sin(a) * r1);
-    ctx.quadraticCurveTo(Math.cos(a + 0.14) * r2, Math.sin(a + 0.14) * r2, Math.cos(a + 0.28) * r1, Math.sin(a + 0.28) * r1);
+    ctx.quadraticCurveTo(
+      Math.cos(a + 0.14) * r2,
+      Math.sin(a + 0.14) * r2,
+      Math.cos(a + 0.28) * r1,
+      Math.sin(a + 0.28) * r1,
+    );
     ctx.stroke();
   }
   ctx.restore();
@@ -725,7 +659,7 @@ function drawOrbitLanes() {
   ctx.lineWidth = 1;
   for (const lane of [
     [92, 360, 290, 126],
-    [92, 360, 870, 310]
+    [92, 360, 870, 310],
   ]) {
     ctx.beginPath();
     ctx.ellipse(lane[0], lane[1], lane[2], lane[3], -0.04, 0, Math.PI * 2);
@@ -737,6 +671,8 @@ function drawOrbitLanes() {
 function drawPlanets(time) {
   drawPlanet(302, 424, 13, "#c8a47a", "Mercury", time);
   drawPlanet(910, 426, 32, "#5fd4ff", "Earth", time + 1.4);
+  if (state.route === "venus")
+    drawPlanet(625, 190, 18, "#d8af77", "Venus relay (illustrative)", time);
   drawGround();
 }
 
@@ -757,7 +693,11 @@ function drawPlanet(x, y, r, color, label, time) {
 
   if (label === "Mercury") {
     ctx.fillStyle = "rgba(0,0,0,0.2)";
-    for (const crater of [[-4, -3, 3], [5, 4, 2], [1, -7, 2]]) {
+    for (const crater of [
+      [-4, -3, 3],
+      [5, 4, 2],
+      [1, -7, 2],
+    ]) {
       ctx.beginPath();
       ctx.arc(x + crater[0], y + crater[1], crater[2], 0, Math.PI * 2);
       ctx.fill();
@@ -844,7 +784,7 @@ function drawCollector(time) {
   const p = easeOutCubic(state.collectorProgress);
   const x = lerp(start.x, points.collector.x, p);
   const y = lerp(start.y, points.collector.y, p);
-  const angle = ((state.controls.angle - 88) / 180) * Math.PI;
+  const angle = (state.controls.angle / 180) * Math.PI;
 
   ctx.save();
   ctx.translate(x, y);
@@ -884,7 +824,10 @@ function drawCollector(time) {
   ctx.fillStyle = "#16100a";
   ctx.fillRect(13, -4, 18, 8);
   if (state.completed.has("thermal") || steps[state.step].id === "thermal") {
-    ctx.strokeStyle = thermalMargin() >= 12 ? "rgba(102,224,163,0.76)" : "rgba(255,111,125,0.76)";
+    ctx.strokeStyle =
+      thermalMargin() >= 12
+        ? "rgba(102,224,163,0.76)"
+        : "rgba(255,111,125,0.76)";
     ctx.lineWidth = 3;
     for (let i = 0; i < 4; i += 1) {
       ctx.beginPath();
@@ -900,9 +843,19 @@ function drawCollector(time) {
   ctx.restore();
 
   drawSubsystemLabel(x - 112, y - 56, "solar array", arrayScore() + "%");
-  drawSubsystemLabel(x + 44, y + 50, "laser aperture", state.completed.has("laser") ? "armed" : "standby");
+  drawSubsystemLabel(
+    x + 44,
+    y + 50,
+    "laser aperture",
+    state.completed.has("laser") ? "evaluated" : "standby",
+  );
   if (state.completed.has("thermal") || steps[state.step].id === "thermal") {
-    drawSubsystemLabel(x - 78, y + 68, "radiators", formatMargin(thermalMargin()));
+    drawSubsystemLabel(
+      x - 78,
+      y + 68,
+      "radiators",
+      formatMargin(thermalMargin()),
+    );
   }
 
   if (state.completed.has("angle") || steps[state.step].id === "angle") {
@@ -920,7 +873,10 @@ function drawCollector(time) {
 }
 
 function drawReceiver(time) {
-  const active = state.completed.has("laser") || state.completed.has("align") || state.completed.has("convert") ||
+  const active =
+    state.completed.has("laser") ||
+    state.completed.has("align") ||
+    state.completed.has("convert") ||
     ["laser", "align", "convert"].includes(steps[state.step].id);
   ctx.save();
   ctx.translate(points.receiver.x, points.receiver.y);
@@ -950,8 +906,18 @@ function drawReceiver(time) {
   ctx.fillText("Gaia Receiver", 0, 58);
   ctx.restore();
   if (active) {
-    drawSubsystemLabel(points.receiver.x - 92, points.receiver.y - 58, "laser input", state.completed.has("align") ? "locked" : "waiting");
-    drawSubsystemLabel(points.receiver.x + 42, points.receiver.y + 40, "converter", state.completed.has("convert") ? frequencyLabel() : "offline");
+    drawSubsystemLabel(
+      points.receiver.x - 92,
+      points.receiver.y - 58,
+      "laser input",
+      state.completed.has("align") ? "locked" : "waiting",
+    );
+    drawSubsystemLabel(
+      points.receiver.x + 42,
+      points.receiver.y + 40,
+      "converter",
+      state.completed.has("convert") ? frequencyLabel() : "offline",
+    );
   }
 }
 
@@ -974,7 +940,10 @@ function drawSubsystemLabel(x, y, label, value) {
 
 function drawBeams(time) {
   if (state.completed.has("laser")) {
-    drawLaser(points.collector, points.receiver, "#ff6f7d", 0.78);
+    if (state.route === "venus") {
+      drawLaser(points.collector, { x: 625, y: 190 }, "#ff6f7d", 0.78);
+      drawLaser({ x: 625, y: 190 }, points.receiver, "#ff6f7d", 0.6);
+    } else drawLaser(points.collector, points.receiver, "#ff6f7d", 0.78);
   }
   if (state.completed.has("convert")) {
     drawMicrowave(points.receiver, points.rectenna, time);
@@ -986,18 +955,54 @@ function drawBeams(time) {
 
 function drawLossMarkers() {
   if (state.completed.has("laser")) {
-    drawLossMarker(380, 246, "solar to electric", `${formatPercent((1 - fixedRetainedFraction("solarToElectric")) * 100)} loss`, "#ffd15a");
-    drawLossMarker(420, 322, "electrical to laser", `${formatPercent((1 - fixedRetainedFraction("mercuryLaser")) * 100)} loss`, "#ff6f7d");
-    drawLossMarker(600, 350, "beam divergence", `${formatPercent((1 - beamDivergenceRetainedFraction("collectorToEarthHop")) * 100)} loss`, "#ff3b30");
+    drawLossMarker(
+      380,
+      246,
+      "solar to electric",
+      `${formatPercent((1 - fixedRetainedFraction("solarToElectric")) * 100)} loss`,
+      "#ffd15a",
+    );
+    drawLossMarker(
+      420,
+      322,
+      "electrical to laser",
+      `${formatPercent((1 - fixedRetainedFraction("mercuryLaser")) * 100)} loss`,
+      "#ff6f7d",
+    );
+    drawLossMarker(
+      600,
+      350,
+      "link capture proxy",
+      `${formatPercent((1 - beamDivergenceRetainedFraction("collectorToEarthHop")) * 100)} loss`,
+      "#ff3b30",
+    );
   }
   if (state.completed.has("align")) {
-    drawLossMarker(760, 292, "receiver pointing", `${Math.max(0, 100 - alignmentScore())}% miss`, "#ffb44c");
+    drawLossMarker(
+      760,
+      292,
+      "receiver pointing",
+      `${Math.max(0, 100 - alignmentScore())}% miss`,
+      "#ffb44c",
+    );
   }
   if (state.completed.has("convert")) {
-    drawLossMarker(996, 454, "conversion", `${formatPercent((1 - frequencyEfficiency()) * 100)} loss`, "#5fd4ff");
+    drawLossMarker(
+      996,
+      454,
+      "conversion",
+      `${formatPercent((1 - frequencyEfficiency()) * 100)} loss`,
+      "#5fd4ff",
+    );
   }
   if (state.completed.has("rectenna")) {
-    drawLossMarker(1098, 520, "rectenna", `${formatPercent((1 - fixedRetainedFraction("rectenna")) * 100)} loss`, "#66e0a3");
+    drawLossMarker(
+      1098,
+      520,
+      "rectenna",
+      `${formatPercent((1 - fixedRetainedFraction("rectenna")) * 100)} loss`,
+      "#66e0a3",
+    );
   }
 }
 
@@ -1068,7 +1073,7 @@ function drawEnergyFlowPanel(time) {
     ["COOL", state.metrics.thermaled / BASE_SOLAR_MW, "#66e0a3"],
     ["LASER", state.metrics.diverged / BASE_SOLAR_MW, "#ff6f7d"],
     ["ORBIT", state.metrics.received / BASE_SOLAR_MW, "#ffb44c"],
-    ["GROUND", state.metrics.delivered / BASE_SOLAR_MW, "#5fd4ff"]
+    ["GROUND", state.metrics.delivered / BASE_SOLAR_MW, "#5fd4ff"],
   ];
 
   ctx.save();
@@ -1139,7 +1144,7 @@ function drawCurrentFocus(time) {
     convert: points.receiver,
     rectenna: points.rectenna,
     deliver: points.city,
-    review: points.receiver
+    review: points.receiver,
   }[step.id];
 
   if (!focus) {
@@ -1154,7 +1159,10 @@ function drawCurrentFocus(time) {
   ctx.stroke();
 
   if (step.id === "align") {
-    ctx.strokeStyle = alignmentScore() >= 94 ? "rgba(102,224,163,0.72)" : "rgba(255,111,125,0.72)";
+    ctx.strokeStyle =
+      alignmentScore() >= 94
+        ? "rgba(102,224,163,0.72)"
+        : "rgba(255,111,125,0.72)";
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(focus.x - 62, focus.y);
@@ -1203,7 +1211,7 @@ function formatPercent(value) {
     return "0%";
   }
   if (value >= 1) {
-    return `${Math.round(value)}%`;
+    return `${value.toFixed(2)}%`;
   }
   if (value >= 0.01) {
     return `${value.toFixed(2)}%`;
@@ -1215,7 +1223,7 @@ function formatPercent(value) {
 }
 
 function formatMargin(value) {
-  return `${value >= 0 ? "+" : ""}${value} C`;
+  return `${value} index`;
 }
 
 function clamp(value, min, max) {
@@ -1241,10 +1249,179 @@ function roundRect(x, y, width, height, radius) {
   ctx.closePath();
 }
 
+function syncInputs() {
+  for (const [id, key] of [
+    ["array-angle", "angle"],
+    ["radiator-extension", "radiator"],
+    ["relay-alignment", "alignment"],
+    ["downlink-mode", "frequency"],
+  ])
+    document.getElementById(id).value = state.controls[key];
+  document.querySelector("#route-select").value = state.route;
+}
+function setupWorkspace() {
+  syncInputs();
+  for (const [id, key] of [
+    ["array-angle", "angle"],
+    ["radiator-extension", "radiator"],
+    ["relay-alignment", "alignment"],
+    ["downlink-mode", "frequency"],
+  ]) {
+    document.getElementById(id).addEventListener("input", (event) => {
+      state.controls[key] =
+        key === "frequency" ? event.target.value : Number(event.target.value);
+      computeMetrics();
+      render();
+    });
+  }
+  document
+    .querySelector("#scenario-select")
+    .addEventListener("change", (event) => {
+      CONFIG = scenarios[event.target.value];
+      BASE_SOLAR_MW = CONFIG.incidentSolarMW;
+      resetMission();
+    });
+  document
+    .querySelector("#route-select")
+    .addEventListener("change", (event) => {
+      state.route = event.target.value;
+      resetMission();
+    });
+  const toggleView = (network) => {
+    canvas.hidden = !network;
+    document.querySelector("#spacecraft-view").hidden = network;
+    document
+      .querySelector(".simulation-panel")
+      .classList.toggle("network", network);
+    for (const [id, active] of [
+      ["view-network", network],
+      ["view-spacecraft", !network],
+    ]) {
+      document.getElementById(id).classList.toggle("selected", active);
+      document.getElementById(id).setAttribute("aria-pressed", String(active));
+    }
+    document.querySelector("#scene-status").textContent = network
+      ? "Schematic energy route · illustrative links"
+      : "Earth imagery: NASA Earth Observatory";
+  };
+  document
+    .querySelector("#view-network")
+    .addEventListener("click", () => toggleView(true));
+  document
+    .querySelector("#view-spacecraft")
+    .addEventListener("click", () => toggleView(false));
+  for (const kind of ["md", "json"])
+    document.querySelector(`#export-${kind}`).addEventListener("click", () => {
+      const r = simulate(CONFIG, { ...state.controls, route: state.route });
+      const text =
+        kind === "md" ? reportMarkdown(r) : JSON.stringify(r, null, 2);
+      const url = URL.createObjectURL(
+        new Blob([text], {
+          type: kind === "md" ? "text/markdown" : "application/json",
+        }),
+      );
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `helios-${document.querySelector("#scenario-select").value}-${state.route}.${kind}`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+  import("./src/spacecraft.js")
+    .then((m) =>
+      m.createSpacecraftView(
+        document.querySelector("#spacecraft-view"),
+        () => state,
+      ),
+    )
+    .then((view) => {
+      spacecraftView = view;
+      document.querySelector("#scene-status").textContent =
+        "Earth imagery: NASA Earth Observatory";
+    })
+    .catch((error) => {
+      console.warn("3D view unavailable", error);
+      toggleView(true);
+      document.querySelector("#scene-status").textContent =
+        "3D unavailable. Network simulation remains available.";
+      document.querySelector("#view-spacecraft").disabled = true;
+    });
+  window.helios = {
+    snapshot: () => structuredClone(fullResult),
+    diagnostics: () => spacecraftView?.diagnostics() ?? null,
+    mission: () => ({
+      step: state.step,
+      completed: [...state.completed],
+      metrics: { ...state.metrics },
+    }),
+  };
+}
+function escapeHTML(value) {
+  return String(value).replace(
+    /[&<>"']/g,
+    (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
+        c
+      ],
+  );
+}
+function renderWorkspace() {
+  if (!fullResult) return;
+  const f = (n) => n.toFixed(3);
+  document.querySelector("#angle-value").textContent =
+    state.controls.angle + "°";
+  document.querySelector("#radiator-value").textContent =
+    state.controls.radiator + "%";
+  document.querySelector("#alignment-value").textContent =
+    state.controls.alignment;
+  document.querySelector("#scenario-description").textContent =
+    CONFIG.description;
+  document.querySelector("#assumptions").innerHTML =
+    "<ul>" +
+    CONFIG.assumptions
+      .map(
+        (a) =>
+          `<li><strong>${escapeHTML(a.basis)}:</strong> ${escapeHTML(a.statement)}</li>`,
+      )
+      .join("") +
+    "</ul><pre>" +
+    escapeHTML(
+      JSON.stringify(
+        {
+          incidentSolarMW: CONFIG.incidentSolarMW,
+          efficiencies: CONFIG.efficiencies,
+          downlinkModes: CONFIG.downlinkModes,
+        },
+        null,
+        2,
+      ),
+    ) +
+    "</pre>";
+  const comparison = ["baseline", "failure", "improved"].map((id) => {
+    const s = scenarios[id];
+    return { id, r: simulate(s, { ...state.controls, route: state.route }) };
+  });
+  const max = Math.max(...comparison.map((x) => x.r.deliveredMW), 1e-9);
+  document.querySelector("#comparison").innerHTML = comparison
+    .map(
+      ({ id, r }) =>
+        `<div class="comparison-row ${id === document.querySelector("#scenario-select").value ? "active" : ""}"><span>${escapeHTML(r.scenarioName)}</span><strong>${f(r.deliveredMW)} MW · ${r.efficiencyPercent.toFixed(3)}%</strong><div class="comparison-track"><i style="width:${(100 * r.deliveredMW) / max}%"></i></div></div>`,
+    )
+    .join("");
+  document.querySelector("#stage-ledger").innerHTML = fullResult.stages
+    .map(
+      (x) =>
+        `<tr><td>${escapeHTML(x.label)}</td><td>${f(x.inputMW)}</td><td>${f(x.outputMW)}</td><td>${f(x.lossMW)}</td><td>${(x.retained * 100).toFixed(2)}%</td></tr>`,
+    )
+    .join("");
+  document.querySelector("#budget-summary").textContent =
+    `${f(fullResult.deliveredMW)} MW usable / ${fullResult.efficiencyPercent.toFixed(3)}% of incident power`;
+}
+
 init().catch((error) => {
   console.error("Helios failed to load scenario configuration.", error);
   const message = document.createElement("p");
   message.style.cssText = "color:#ff6f7d;padding:24px;font-weight:700;";
-  message.textContent = "Could not load simulations/baseline-scenario.json. Serve this folder over HTTP (e.g. `python -m http.server 8000`) rather than opening index.html directly.";
+  message.textContent =
+    "Could not load simulations/baseline-scenario.json. Serve this folder over HTTP (e.g. `python -m http.server 8000`) rather than opening index.html directly.";
   document.body.prepend(message);
 });

@@ -1,41 +1,149 @@
-# Sample Output Report
+# Helios Relay Simulator — simulation report
 
-## Scenario
+Scenario: Baseline relay network
 
-- Scenario name: **Baseline Relay Chain**
-- Version: `0.1`
-- Scope: Conceptual investor proof demo for Helios Relay Simulator.
+Simulation version: 0.1.0
 
-## Executive Summary
+Route: Sun → Mercury → Earth → Ground
 
-The baseline scenario demonstrates a simplified solar power relay chain that begins with 1,602 MW of captured solar energy, reports 1,137 MW received in Earth orbit, and ends with 913 MW of usable output after named stage losses. The scenario is designed to make the relay sequence and its loss drivers visible for review, not to predict real deployment performance.
+## Results
 
-## Key Metrics
+| Quantity | Value |
+|---|---:|
+| Incident solar power | 1800.000000 MW |
+| Captured solar power | 1738.666487 MW |
+| Earth optical received | 53.402621 MW |
+| Usable electrical output | 12.711533 MW |
+| Total losses | 1787.288467 MW |
+| End-to-end efficiency | 0.706196% |
 
-| Metric | Value |
-| --- | ---: |
-| Solar capture | 1,602 MW |
-| Earth-orbit received | 1,137 MW |
-| Usable output | 913 MW |
-| End-to-end efficiency | 51% |
-| Beam integrity | 91% |
+Denominator: Incident solar power on the face-on reference area (MW).
 
-## Loss Breakdown
+## Stage ledger
 
-| Loss category | Loss |
-| --- | ---: |
-| Collection gap | 198 MW |
-| Thermal rejection | 112 MW |
-| Mercury laser | 134 MW |
-| Relay pointing | 120 MW |
-| Earth transfer | 99 MW |
-| Microwave conversion | 45 MW |
-| Rectenna/grid | 178 MW |
+| Stage | Input MW | Output MW | Loss MW | Retained | Basis |
+|---|---:|---:|---:|---:|---|
+| Projected solar capture | 1800.000000 | 1738.666487 | 61.333513 | 0.965926 | geometric principle |
+| Thermal retention proxy | 1738.666487 | 1568.451038 | 170.215449 | 0.902100 | hypothetical |
+| Solar to electricity | 1568.451038 | 501.904332 | 1066.546706 | 0.320000 | hypothetical |
+| Collector conditioning | 501.904332 | 476.809116 | 25.095217 | 0.950000 | hypothetical |
+| Electrical to optical | 476.809116 | 152.578917 | 324.230199 | 0.320000 | hypothetical |
+| Earth link capture (abstract) | 152.578917 | 53.402621 | 99.176296 | 0.350000 | hypothetical |
+| Receiver alignment proxy | 53.402621 | 53.402621 | 0.000000 | 1.000000 | hypothetical |
+| Receiver optical to electrical | 53.402621 | 26.701310 | 26.701310 | 0.500000 | hypothetical |
+| Electrical to microwave | 26.701310 | 19.224944 | 7.476367 | 0.720000 | hypothetical |
+| Ground link capture | 19.224944 | 15.379955 | 3.844989 | 0.800000 | hypothetical |
+| Rectenna conversion | 15.379955 | 13.380561 | 1.999394 | 0.870000 | hypothetical |
+| Grid conditioning | 13.380561 | 12.711533 | 0.669028 | 0.950000 | hypothetical |
+
+## Reproduction inputs
+
+```json
+{
+  "scenario": {
+    "schemaVersion": 1,
+    "version": "0.1.0",
+    "scenarioName": "Baseline relay network",
+    "description": "An abstract single-hop energy budget. All efficiency values are hypothetical inputs, not validated hardware performance.",
+    "simulationOnly": true,
+    "incidentSolarMW": 1800,
+    "route": "direct",
+    "controls": {
+      "angle": 15,
+      "radiator": 80,
+      "alignment": 0,
+      "frequency": "reference"
+    },
+    "efficiencies": {
+      "thermal": 0.93,
+      "solarToElectric": 0.32,
+      "conditioning": 0.95,
+      "laser": 0.32,
+      "spaceCapture": 0.35,
+      "receiver": 0.5,
+      "downlinkCapture": 0.8,
+      "rectenna": 0.87,
+      "grid": 0.95,
+      "venusCapture": 0.7,
+      "venusReceiver": 0.5,
+      "venusBuffer": 0.85,
+      "venusRetransmit": 0.5
+    },
+    "downlinkModes": {
+      "conservative": 0.65,
+      "reference": 0.72,
+      "optimistic": 0.8
+    },
+    "assumptions": [
+      {
+        "id": "power",
+        "basis": "hypothetical",
+        "statement": "1800 MW is incident solar power on the face-on collector reference area; no area or mission feasibility is implied."
+      },
+      {
+        "id": "angle",
+        "basis": "literature-supported principle",
+        "statement": "Projected area follows max(0, cos(theta)); theta is the panel-normal angle to sunlight. Shadowing and temperature dependence are omitted."
+      },
+      {
+        "id": "stages",
+        "basis": "hypothetical",
+        "statement": "All stage fractions are sensitivity inputs. No stage efficiency or complete system is independently validated."
+      },
+      {
+        "id": "thermal",
+        "basis": "hypothetical",
+        "statement": "Radiator setting scales a retention factor; this is not a temperature or thermal-system calculation."
+      },
+      {
+        "id": "route",
+        "basis": "hypothetical",
+        "statement": "Optional Venus conversion stages preserve the original vision; fixed capture fractions cannot establish which real architecture performs best."
+      }
+    ],
+    "sources": [
+      {
+        "title": "NASA OTPS: Space-Based Solar Power (2024)",
+        "url": "https://www.nasa.gov/organizations/otps/space-based-solar-power-report/",
+        "scope": "System-level challenges and research context; does not validate these coefficients."
+      },
+      {
+        "title": "Caltech: Space Solar Power Demonstrator (2023)",
+        "url": "https://www.caltech.edu/about/news/in-a-first-caltechs-space-solar-power-demonstrator-wirelessly-transmits-power-in-space",
+        "scope": "Experimental wireless transfer precedent; not evidence for interplanetary delivery."
+      },
+      {
+        "title": "PVsyst documentation: Cosine Effect",
+        "url": "https://www.pvsyst.com/help/project-design/shadings/backtracking-strategy/cosine-effect.html",
+        "scope": "Supports the projected-area relationship only; no support for numerical conversion efficiencies."
+      }
+    ]
+  },
+  "controls": {
+    "angle": 15,
+    "radiator": 80,
+    "alignment": 0,
+    "frequency": "reference"
+  },
+  "route": "direct"
+}
+```
 
 ## Interpretation
 
-The sample result shows why a relay-network simulator should expose losses by stage. Collection, transfer, conversion, and ground delivery all influence final output, so the value of the simulator is not only the delivered number but also the ability to compare where scenario conditions change the chain.
+The configured fractions retain 0.706196% of incident power. This result describes these inputs, not a forecast. Losses include missed capture as well as conversion losses; they are not all heat aboard a spacecraft.
 
-## Safety Notice
+## Limitations
 
-This report is a simulation-only demonstration artifact. It is not real-world engineering guidance, hardware guidance, targeting guidance, or deployment guidance for lasers, microwave systems, or power-beaming infrastructure.
+- Steady-state power budget in MW; no time-integrated energy or orbital propagation.
+- All numerical stage efficiencies are hypothetical. Conservation tests establish arithmetic consistency only.
+- No diffraction, pointing dynamics, eclipses, atmospheric weather, thermal balance, structural design, or cost validation.
+- Spacecraft and Earth are illustrative and not to scale. The Earth inspection backdrop does not relocate the Mercury collector.
+
+## Sources
+
+- [NASA OTPS: Space-Based Solar Power (2024)](https://www.nasa.gov/organizations/otps/space-based-solar-power-report/): System-level challenges and research context; does not validate these coefficients.
+- [Caltech: Space Solar Power Demonstrator (2023)](https://www.caltech.edu/about/news/in-a-first-caltechs-space-solar-power-demonstrator-wirelessly-transmits-power-in-space): Experimental wireless transfer precedent; not evidence for interplanetary delivery.
+- [PVsyst documentation: Cosine Effect](https://www.pvsyst.com/help/project-design/shadings/backtracking-strategy/cosine-effect.html): Supports the projected-area relationship only; no support for numerical conversion efficiencies.
+
+Conceptual simulation only. Results do not demonstrate physical feasibility or validated hardware performance.

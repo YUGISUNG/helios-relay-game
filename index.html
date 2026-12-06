@@ -1,29 +1,71 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Helios Relay Simulator</title>
-    <link rel="stylesheet" href="styles.css">
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Helios Relay Simulator | Investor Proof of Concept</title>
+    <meta
+      name="description"
+      content="Explore conceptual space solar power networks with transparent calculations, scenario comparisons and an interactive spacecraft."
+    />
+    <link rel="icon" href="data:," />
+    <script type="importmap">
+      { "imports": { "three": "./vendor/three/three.module.js" } }
+    </script>
+    <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
     <main class="app-shell">
       <section class="mission-header" aria-label="Mission overview">
         <div class="brand-block">
-          <p class="eyebrow">Investor Proof Demo v0.1</p>
-          <h1>Helios Relay Simulator</h1>
+          <p class="eyebrow">RESEARCH PREVIEW / v0.1</p>
+          <h1>
+            <span class="brand-mark">H</span> Helios
+            <span class="brand-sub">Relay Simulator</span>
+          </h1>
         </div>
         <div class="mission-metrics" aria-live="polite">
-          <span>Efficiency <strong id="hud-efficiency">0%</strong></span>
-          <span>Delivered <strong id="hud-delivered">0 MW</strong></span>
-          <span>Thermal Margin <strong id="hud-thermal">--</strong></span>
+          <span
+            >Mission efficiency <strong id="hud-efficiency">0%</strong></span
+          >
+          <span
+            >Mission delivered <strong id="hud-delivered">0 MW</strong></span
+          >
+          <span
+            >Thermal reserve index <strong id="hud-thermal">--</strong></span
+          >
         </div>
       </section>
 
+      <section class="scenario-bar" aria-label="Scenario configuration">
+        <div>
+          <label for="scenario-select">SCENARIO</label
+          ><select id="scenario-select">
+            <option value="baseline">Baseline relay network</option>
+            <option value="failure">Degraded-performance network</option>
+            <option value="improved">Hypothetical improved efficiency</option>
+          </select>
+        </div>
+        <div>
+          <label for="route-select">ARCHITECTURE</label
+          ><select id="route-select">
+            <option value="direct">Direct · Mercury to Earth</option>
+            <option value="venus">Relay · via Venus</option>
+          </select>
+        </div>
+        <p class="concept-badge">
+          <span></span> Conceptual model · not validated
+        </p>
+        <div class="export-actions">
+          <button id="export-md" type="button">↓ Report .md</button
+          ><button id="export-json" type="button">↓ Data .json</button>
+        </div>
+      </section>
       <nav class="route-strip" aria-label="Relay route">
         <ol id="route-list">
           <li class="active" data-zone="sun"><span></span>Sun</li>
           <li data-zone="mercury"><span></span>Mercury Zone</li>
+          <li data-zone="venus" hidden><span></span>Venus Relay</li>
           <li data-zone="earth"><span></span>Earth Orbit</li>
           <li data-zone="ground"><span></span>Ground Rectenna</li>
         </ol>
@@ -31,25 +73,123 @@
 
       <section class="game-layout">
         <section class="simulation-panel" aria-label="Helios relay simulator">
-          <canvas id="sim-canvas" width="1280" height="720" tabindex="0" aria-label="Animated solar relay network"></canvas>
+          <div class="view-toolbar">
+            <div>
+              <button
+                id="view-spacecraft"
+                class="selected"
+                type="button"
+                aria-pressed="true"
+              >
+                Spacecraft</button
+              ><button id="view-network" type="button" aria-pressed="false">
+                Network map
+              </button>
+            </div>
+            <button id="reset-view" type="button">Reset view ↺</button>
+          </div>
+          <div class="scene-heading">
+            <p class="eyebrow">HLS / 01 — HARDWARE STUDY</p>
+            <h2>Energy starts here.</h2>
+            <p>Inspect the array. Explore the power budget.</p>
+          </div>
+          <div id="spacecraft-view"></div>
+          <div class="scene-caption">
+            <span id="scene-status">Preparing 3D view…</span
+            ><span>Drag to orbit · Scroll to inspect</span>
+          </div>
+          <div class="scene-options">
+            <label><input type="checkbox" id="cinematic" /> Slow orbit</label
+            ><label
+              >Quality
+              <select id="visual-quality">
+                <option value="high">Standard</option>
+                <option value="low">Low power</option>
+              </select></label
+            ><span>Illustrative hardware · Earth backdrop · not to scale</span>
+          </div>
+          <canvas
+            hidden
+            id="sim-canvas"
+            width="1280"
+            height="720"
+            tabindex="0"
+            aria-label="Animated solar relay network"
+          ></canvas>
         </section>
 
         <aside class="control-panel" aria-label="Mission controls">
           <section class="directive-block" aria-live="polite">
             <p id="step-kicker" class="step-kicker">Step 1 of 10</p>
-            <h2 id="directive-title">Deploy Helios Collector near Mercury's orbital region.</h2>
-            <p id="directive-body">Launch the collector into the high-flux solar lane inside Mercury's orbital region.</p>
+            <h2 id="directive-title">
+              Deploy Helios Collector near Mercury's orbital region.
+            </h2>
+            <p id="directive-body">
+              Launch the collector into the high-flux solar lane inside
+              Mercury's orbital region.
+            </p>
           </section>
 
           <section class="summary-block" aria-label="Step explanation">
             <h3>What is happening</h3>
-            <p id="summary-body">The mission starts by placing a solar collector close to the Sun, near Mercury's orbit, where sunlight is much stronger than it is near Earth.</p>
+            <p id="summary-body">
+              The mission starts by placing a solar collector close to the Sun,
+              near Mercury's orbit, where sunlight is much stronger than it is
+              near Earth.
+            </p>
           </section>
 
-          <section id="step-controls" class="step-controls" aria-label="Step control"></section>
+          <section class="live-controls" aria-label="Simulation inputs">
+            <label for="array-angle"
+              >Panel incidence <output id="angle-value">15°</output></label
+            ><input
+              id="array-angle"
+              type="range"
+              min="0"
+              max="90"
+              step="1"
+              value="15"
+            />
+            <p>0° faces sunlight · 90° is edge-on</p>
+            <label for="radiator-extension"
+              >Radiator setting <output id="radiator-value">80%</output></label
+            ><input
+              id="radiator-extension"
+              type="range"
+              min="0"
+              max="100"
+              step="1"
+              value="80"
+            />
+            <label for="relay-alignment"
+              >Alignment offset proxy
+              <output id="alignment-value">0</output></label
+            ><input
+              id="relay-alignment"
+              type="range"
+              min="-12"
+              max="12"
+              step="0.5"
+              value="0"
+            />
+            <p>Abstract control units; not a pointing angle.</p>
+            <label for="downlink-mode">Conversion assumption</label
+            ><select id="downlink-mode">
+              <option value="conservative">Conservative</option>
+              <option value="reference">Reference</option>
+              <option value="optimistic">Optimistic</option>
+            </select>
+          </section>
+          <section
+            id="step-controls"
+            class="step-controls"
+            aria-label="Step control"
+          ></section>
 
           <div class="action-row">
-            <button id="primary-action" class="primary-action" type="button">Deploy Helios Collector</button>
+            <button id="primary-action" class="primary-action" type="button">
+              Deploy Helios Collector
+            </button>
             <button id="back-action" type="button">Back</button>
             <button id="reset-action" type="button">Reset</button>
           </div>
@@ -58,15 +198,15 @@
 
           <section class="telemetry" aria-label="Energy telemetry">
             <div class="telemetry-row">
-              <span>Solar capture</span>
+              <span>Captured solar power</span>
               <strong id="metric-captured">0 MW</strong>
             </div>
             <div class="telemetry-row">
-              <span>Beam integrity</span>
+              <span>Earth link retention proxy</span>
               <strong id="metric-integrity">0%</strong>
             </div>
             <div class="telemetry-row">
-              <span>Earth-orbit received</span>
+              <span>Earth optical received</span>
               <strong id="metric-earth">0 MW</strong>
             </div>
             <div class="telemetry-row">
@@ -82,7 +222,11 @@
         </aside>
       </section>
 
-      <section id="review-panel" class="review-panel hidden" aria-label="Efficiency review">
+      <section
+        id="review-panel"
+        class="review-panel hidden"
+        aria-label="Efficiency review"
+      >
         <div>
           <p class="eyebrow">Efficiency Review</p>
           <h2 id="review-title">Relay chain loss report</h2>
@@ -91,12 +235,66 @@
         <div id="loss-list" class="loss-list"></div>
       </section>
 
+      <section class="analysis-grid">
+        <article class="analysis-card">
+          <p class="eyebrow">01 / SCENARIO COMPARISON</p>
+          <h2>Follow the power.</h2>
+          <p>
+            Complete-chain estimates using the current controls and route. The
+            mission readouts above show only activated stages.
+          </p>
+          <div id="comparison"></div>
+        </article>
+        <article class="analysis-card">
+          <p class="eyebrow">02 / INPUT TRANSPARENCY</p>
+          <h2>Every assumption, visible.</h2>
+          <p id="scenario-description"></p>
+          <details>
+            <summary>Inspect input assumptions &amp; fractions</summary>
+            <div id="assumptions"></div>
+          </details>
+          <p>
+            <a href="docs/mathematical-model.md">Mathematical model ↗</a> ·
+            <a href="docs/scientific-references.md">Sources ↗</a>
+          </p>
+        </article>
+      </section>
+      <section class="analysis-card ledger-card">
+        <div class="ledger-heading">
+          <div>
+            <p class="eyebrow">03 / CALCULATED POWER BUDGET</p>
+            <h2>Where the losses occur.</h2>
+          </div>
+          <p id="budget-summary"></p>
+        </div>
+        <p>
+          Full-chain estimate. MW throughout. End-to-end efficiency uses
+          incident solar power as the denominator.
+        </p>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Stage</th>
+                <th>Input MW</th>
+                <th>Output MW</th>
+                <th>Loss MW</th>
+                <th>Retained</th>
+              </tr>
+            </thead>
+            <tbody id="stage-ledger"></tbody>
+          </table>
+        </div>
+      </section>
       <footer class="safety-note">
-        Conceptual simulation only. Not real-world engineering guidance.
+        Conceptual simulation only. No physical feasibility claim. Earth
+        imagery: NASA Earth Observatory.
+        <a href="docs/asset-sources.md">Asset credits</a> ·
+        <a href="docs/validation-report.md">Validation</a>
       </footer>
     </main>
 
     <noscript>This experience needs JavaScript enabled.</noscript>
-    <script src="game.js"></script>
+    <script type="module" src="game.js"></script>
   </body>
 </html>

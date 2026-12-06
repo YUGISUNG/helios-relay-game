@@ -1,3 +1,5 @@
+> Historical research note, retained for provenance. Its numerical claims and citations have not been independently validated. The current release uses the explicit assumptions in [simulation-assumptions.md](../simulation-assumptions.md). The claimed universal advantage of a single hop is overgeneralized; see [the audit correction](../repository-audit.md).
+
 # Single-Hop Collector Orbit: Trade Study and Orbital Mechanics Reality Check
 
 **Status:** Phase 1 technical analysis. Feeds `docs/technical-concept.md` and the loss model in `simulations/*.json`.

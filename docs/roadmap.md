@@ -1,21 +1,11 @@
-# Roadmap
+# Development roadmap
 
-## v0.1 - Investor Proof Demo
+| Release | Scope | Evidence needed |
+|---|---|---|
+| v0.1 — Investor Proof of Concept | Working visual simulation, scenarios, documented calculations, reports and automated tests | Reproducible runs, reviewed change list and browser verification |
+| v0.2 — Scientific Validation | Literature review, independent technical review, improved physical assumptions and benchmarks | Traceable coefficients with uncertainty; agreement with appropriate reference cases |
+| v0.3 — Mission Analysis | Time-dependent cases, orbital approximations, reliability analysis and comparative mission reports | Reviewed time-step semantics and convergence checks; explicit eclipse/availability assumptions |
+| v0.4 — Optimization Platform | Abstract configuration optimization, sensitivity analysis, economics and risk | Validated objectives and constraints; uncertainty-aware comparisons |
+| v1.0 — Research and Commercial Prototype | Externally reviewed methodology, deployment, collaborations and early customer validation | Documented reviews and actual pilot/customer evidence |
 
-Reframe the existing visual relay experience as a simulation prototype with professional positioning, baseline scenario data, a documented loss model, and a clear simulation-only safety boundary.
-
-## v0.2 - Scenario Engine
-
-Load structured scenario files in the browser, switch between baseline and degraded conditions, and expose the assumptions that drive visual and metric changes.
-
-## v0.3 - Report Generator
-
-Produce scenario summaries, metric tables, loss breakdowns, and exportable investor or research reports from simulation runs.
-
-## v0.4 - Optimization Layer
-
-Add comparative experiments and optimization routines that search simplified relay-chain assumptions for stronger delivered-output tradeoffs within documented simulation boundaries.
-
-## v1.0 - Research Prototype
-
-Deliver a more rigorous research-facing simulator with traceable assumptions, scenario comparison workflows, validation notes, and outputs suitable for structured partner review.
+The next focused visual improvement is a reviewed asset pass for the spacecraft and an optional presentation preset. It should preserve model traceability and follow the same performance budget. Expanding every mission zone to 3D is deferred until the representative scene has been reviewed.
