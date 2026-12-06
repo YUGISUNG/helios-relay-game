@@ -14,6 +14,7 @@ The long-term vision is a simulation and optimization platform for orbital energ
 - An interactive 3D spacecraft above Earth, with hinged solar panels driven by the same angle used in the calculation. Earth is an inspection backdrop; the modeled collector remains in the Mercury zone.
 - A zoomable network map with solar imagery, textured planets, illustrated stations and live power readings for direct and Venus-relay routes.
 - Baseline, degraded and hypothetical improved scenarios, calculated by one shared engine.
+- An optional present-day technology view with published hardware ratings, experimental results and source links.
 - A stage-by-stage power ledger, comparison bars and downloadable Markdown/JSON reports.
 - Recovered Python research tools for circular-orbit approximations, routing, fault injection and time-step experiments.
 
@@ -33,9 +34,11 @@ Open **Orbit playback** above the map to follow the dashed laser link from Helio
 
 Each setting shows its effect in percent and megawatts, even before you deploy the collector. **Estimated grid power** compares your settings with the defaults for the same scenario and route. While playback is open, both estimates use the sunlight and route visibility at the selected date. When the Sun blocks a laser hop, that transmission pauses and the grid reads zero. Closing playback restores the steady-state estimate used by the mission and its exports. [Orbit and power assumptions](docs/orbit-playback.md)
 
+Choose **Scenario → Present-day technology** to review what engineers have built and measured. The solar cell calculator loads Rocket Lab’s published test conditions. Enter the area covered by cells to see their estimated electrical output in watts. The other presets give the setting and scope of each experiment. Earth grid power reads **Unknown** because the available measurements do not cover the complete Helios route. Markdown and JSON downloads include the sources for the selected preset. Choose your previous scenario to return to your mission. [Open present-day technology](http://127.0.0.1:8765/?scenario=technology).
+
 In **Spacecraft**, drag to orbit the camera and scroll to zoom. **Reset view** restores the starting position. **Slow orbit** is optional and respects reduced-motion preferences. Low-power quality limits rendering resolution. The panel slider uses 0° for a normal facing the Sun and 90° for an edge-on panel.
 
-Choose a scenario and route, then advance the mission with the main action button. Mission readouts show activated stages. The comparison, ledger and exports always describe the complete chain for the current inputs. Changing a scenario or route resets mission progress; changing a control updates the current calculation immediately.
+Choose a scenario and route, then advance the mission with the main action button. Mission readouts show activated stages. Within a modeled mission, the comparison, ledger and exports describe the complete chain for the current inputs. Changing a scenario or route resets mission progress; changing a control updates the current calculation immediately.
 
 ## Development and checks
 

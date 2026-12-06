@@ -14,6 +14,7 @@
     </script>
     <link rel="stylesheet" href="styles.css" />
     <link rel="stylesheet" href="src/orbit-player.css" />
+    <link rel="stylesheet" href="src/technology-view.css" />
   </head>
   <body>
     <main class="app-shell">
@@ -25,7 +26,7 @@
             <span class="brand-sub">Relay Simulator</span>
           </h1>
         </div>
-        <div class="mission-metrics" aria-live="polite">
+        <div class="mission-metrics" aria-live="polite" data-mission-only>
           <span
             data-help-title="Mission efficiency"
             data-help="efficiency"
@@ -54,16 +55,22 @@
             <option value="baseline">Baseline relay network</option>
             <option value="failure">Degraded-performance network</option>
             <option value="improved">Hypothetical improved efficiency</option>
+            <option value="technology">Present-day technology</option>
           </select>
         </div>
-        <div>
+        <div data-mission-only>
           <label for="route-select">ARCHITECTURE</label
           ><select id="route-select" data-setting-help="architecture">
             <option value="direct">Direct · Mercury to Earth</option>
             <option value="venus">Relay · via Venus</option>
           </select>
         </div>
-        <p class="concept-badge" data-help="conceptual" tabindex="0">
+        <p
+          class="concept-badge"
+          data-help="conceptual"
+          tabindex="0"
+          data-mission-only
+        >
           <span></span> Conceptual model · not validated
         </p>
         <div class="export-actions">
@@ -74,7 +81,8 @@
           </button>
         </div>
       </section>
-      <nav class="route-strip" aria-label="Relay route">
+      <section id="technology-view" hidden></section>
+      <nav class="route-strip" aria-label="Relay route" data-mission-only>
         <ol id="route-list">
           <li class="active" data-zone="sun" data-help="sun" tabindex="0">
             <span></span>Sun
@@ -94,7 +102,7 @@
         </ol>
       </nav>
 
-      <section class="game-layout">
+      <section class="game-layout" data-mission-only>
         <section
           class="simulation-panel network"
           aria-label="Helios relay simulator"
@@ -470,6 +478,7 @@
       <section
         id="review-panel"
         class="review-panel hidden"
+        data-mission-only
         aria-label="Efficiency review"
       >
         <div>
@@ -480,7 +489,7 @@
         <div id="loss-list" class="loss-list"></div>
       </section>
 
-      <section class="analysis-grid">
+      <section class="analysis-grid" data-mission-only>
         <article class="analysis-card">
           <p class="eyebrow">01 / SCENARIO COMPARISON</p>
           <h2 data-help="comparison" tabindex="0">Follow the power.</h2>
@@ -506,7 +515,7 @@
           </p>
         </article>
       </section>
-      <section class="analysis-card ledger-card">
+      <section class="analysis-card ledger-card" data-mission-only>
         <div class="ledger-heading">
           <div>
             <p class="eyebrow">03 / CALCULATED POWER BUDGET</p>
@@ -553,7 +562,7 @@
           </table>
         </div>
       </section>
-      <footer class="safety-note">
+      <footer class="safety-note" data-mission-only>
         Conceptual simulation only. No physical feasibility claim. Earth
         imagery: NASA Earth Observatory.
         <a href="docs/asset-sources.md">Asset credits</a> ·

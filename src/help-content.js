@@ -1,7 +1,7 @@
 // Tooltip keys for ledger rows match the stage IDs in model.js.
 export const helpContent = {
   scenario:
-    "Choose baseline assumptions, a network with higher losses, or one with better efficiency. Changing scenarios restarts the mission with that scenario’s settings.",
+    "Choose baseline, higher-loss or improved assumptions for a modeled mission. Present-day technology loads published component ratings and test results. Select your previous mission to return to its settings.",
   architecture:
     "Choose how Helios sends power to Gaia. The direct route connects the two spacecraft. The Venus route adds a relay spacecraft orbiting Venus. Changing routes restarts the mission.",
   incidence:
@@ -82,9 +82,9 @@ export const helpContent = {
   conceptual:
     "Helios uses assumed efficiencies to explore how losses add up. The results depend on those assumptions and do not establish real-world performance.",
   exportMd:
-    "Download a readable Markdown report of the complete route, including the current settings, stage losses and assumptions.",
+    "Download a Markdown report. A mission report lists settings and stage losses. A technology report includes the selected figures, their sources and what remains unknown.",
   exportJson:
-    "Download the current settings and full-route calculations as structured data for a spreadsheet, script or another analysis tool.",
+    "Download this selection as JSON. Missions include full-route calculations. Technology presets include published values, source links and any component calculation.",
   back: "Return to the previous instruction. Stages you have already activated stay active.",
   resetMission:
     "Restart at deployment and restore the selected scenario’s control defaults. Your scenario and route selections stay in place.",

@@ -294,7 +294,7 @@ export async function createSpacecraftView(host, getState) {
     stopped = false;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   renderer.setAnimationLoop((now) => {
-    if (stopped || document.hidden || host.hidden) return;
+    if (stopped || document.hidden || host.closest("[hidden]")) return;
     const s = getState();
     const angle = (s.controls.angle * Math.PI) / 180;
     pivots.forEach((p) => (p.rotation.x = angle));

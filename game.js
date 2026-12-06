@@ -1,4 +1,10 @@
 import { createOrbitPlayer } from "./src/orbit-player.js";
+import {
+  evidenceMarkdown,
+  evidenceReport,
+  TECHNOLOGY_PRESETS,
+} from "./src/technology-evidence.js";
+import { renderTechnologyView } from "./src/technology-view.js";
 import { initHelp } from "./src/tooltips.js";
 import { createNetworkMap } from "./src/network-map.js";
 import {
@@ -77,6 +83,11 @@ const els = {
 
 let BASE_SOLAR_MW = 1800;
 let CONFIG = null;
+const scenarioSelect = document.getElementById("scenario-select");
+const technologyView = document.getElementById("technology-view");
+let technologyPreset = "today";
+let technologyArea = 1;
+let reopenOrbit = false;
 
 // Mission route stages; optional Venus relay is handled by renderRoute.
 const ROUTE_TO_ZONE = {
@@ -204,14 +215,18 @@ async function loadConfig() {
       scenarios[name] = validateScenario(await response.json());
     }),
   );
-  return scenarios.baseline;
 }
 
 async function init() {
-  CONFIG = await loadConfig();
+  await loadConfig();
+  const params = new URLSearchParams(location.search);
+  const scenarioId = params.get("scenario");
+  scenarioSelect.value = Object.hasOwn(scenarios, scenarioId)
+    ? scenarioId
+    : "baseline";
+  CONFIG = scenarios[scenarioSelect.value];
   BASE_SOLAR_MW = CONFIG.incidentSolarMW;
   state.controls = { ...CONFIG.controls };
-  const params = new URLSearchParams(location.search);
   const requestedRoute = params.get("route");
   state.route = ["direct", "venus"].includes(requestedRoute)
     ? requestedRoute
@@ -231,8 +246,15 @@ async function init() {
   els.resetAction.addEventListener("click", resetMission);
   computeMetrics();
   render();
-  if (params.get("orbits") === "1")
+  if (scenarioId === "technology") {
+    const requested = params.get("benchmark");
+    if (TECHNOLOGY_PRESETS.some((preset) => preset.id === requested))
+      technologyPreset = requested;
+    scenarioSelect.value = "technology";
+    selectScenario();
+  } else if (params.get("orbits") === "1") {
     document.getElementById("orbit-open").click();
+  }
 }
 
 function completeCurrentStep() {
@@ -525,6 +547,67 @@ function syncInputs() {
     document.getElementById(id).value = state.controls[key];
   document.querySelector("#route-select").value = state.route;
 }
+function showTechnologyPreset() {
+  renderTechnologyView(
+    technologyView,
+    evidenceReport(technologyPreset, technologyArea),
+    TECHNOLOGY_PRESETS,
+    (id) => {
+      technologyPreset = id;
+      showTechnologyPreset();
+      updateScenarioLink();
+    },
+    (areaM2) => {
+      technologyArea = areaM2;
+      showTechnologyPreset();
+    },
+  );
+}
+
+function updateScenarioLink() {
+  const url = new URL(location.href);
+  if (scenarioSelect.value === "baseline") url.searchParams.delete("scenario");
+  else url.searchParams.set("scenario", scenarioSelect.value);
+  if (!technologyView.hidden && technologyPreset !== "today")
+    url.searchParams.set("benchmark", technologyPreset);
+  else url.searchParams.delete("benchmark");
+  history.replaceState(null, "", url);
+}
+
+function selectScenario() {
+  const selected = scenarioSelect.value;
+  const evidence = selected === "technology";
+  const leavingEvidence = !technologyView.hidden;
+  if (evidence) {
+    reopenOrbit = !document.getElementById("orbit-panel").hidden;
+    if (reopenOrbit) document.getElementById("orbit-close").click();
+    showTechnologyPreset();
+  }
+  technologyView.hidden = !evidence;
+  for (const region of document.querySelectorAll("[data-mission-only]"))
+    region.hidden = evidence;
+  if (!evidence) {
+    if (CONFIG !== scenarios[selected]) {
+      CONFIG = scenarios[selected];
+      BASE_SOLAR_MW = CONFIG.incidentSolarMW;
+      resetMission();
+    }
+    if (leavingEvidence && reopenOrbit) {
+      document.getElementById("orbit-open").click();
+      reopenOrbit = false;
+    }
+  }
+  if (leavingEvidence || reopenOrbit)
+    scenarioSelect.focus({ preventScroll: true });
+  updateScenarioLink();
+}
+
+function currentReport() {
+  return technologyView.hidden
+    ? fullResult
+    : evidenceReport(technologyPreset, technologyArea);
+}
+
 function setupWorkspace() {
   syncInputs();
   for (const [id, key] of [
@@ -540,13 +623,7 @@ function setupWorkspace() {
       render();
     });
   }
-  document
-    .querySelector("#scenario-select")
-    .addEventListener("change", (event) => {
-      CONFIG = scenarios[event.target.value];
-      BASE_SOLAR_MW = CONFIG.incidentSolarMW;
-      resetMission();
-    });
+  scenarioSelect.addEventListener("change", selectScenario);
   document
     .querySelector("#route-select")
     .addEventListener("change", (event) => {
@@ -618,9 +695,11 @@ function setupWorkspace() {
   });
   for (const kind of ["md", "json"])
     document.querySelector(`#export-${kind}`).addEventListener("click", () => {
-      const r = simulate(CONFIG, { ...state.controls, route: state.route });
+      const report = currentReport();
+      const evidence = report.mode === "technology-evidence";
+      const markdown = evidence ? evidenceMarkdown : reportMarkdown;
       const text =
-        kind === "md" ? reportMarkdown(r) : JSON.stringify(r, null, 2);
+        kind === "md" ? markdown(report) : JSON.stringify(report, null, 2);
       const url = URL.createObjectURL(
         new Blob([text], {
           type: kind === "md" ? "text/markdown" : "application/json",
@@ -628,12 +707,13 @@ function setupWorkspace() {
       );
       const a = document.createElement("a");
       a.href = url;
-      a.download = `helios-${document.querySelector("#scenario-select").value}-${state.route}.${kind}`;
+      const suffix = evidence ? report.presetId : state.route;
+      a.download = `helios-${scenarioSelect.value}-${suffix}.${kind}`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     });
   window.helios = {
-    snapshot: () => structuredClone(fullResult),
+    snapshot: () => structuredClone(currentReport()),
     diagnostics: () => spacecraftView?.diagnostics() ?? null,
     mission: () => ({
       step: state.step,
