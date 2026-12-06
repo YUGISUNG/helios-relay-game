@@ -516,6 +516,7 @@ export function createOrbitPlayer(onPreviewScale = () => {}) {
   }).observe(scene);
   setSpan();
   return {
+    currentTimestamp: () => start + days * DAY,
     availability,
     update(result, scenarioDefaultMW = result.deliveredMW, comparisonPowers) {
       routePowers = comparisonPowers;

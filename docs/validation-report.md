@@ -6,9 +6,9 @@ Validation covers the software's arithmetic, integration and browser behavior. I
 
 | Check | Result |
 |---|---|
-| Node model and route availability tests | 24 passed |
+| Node model and route availability tests | 27 passed |
 | Recovered Python tests | 22 passed |
-| Edge browser integration tests | 31 passed |
+| Edge browser integration tests | 35 passed |
 | Static build | Completed; packaged app served successfully under `/dist/` |
 | Normal-run browser console and asset requests | No errors in the full-mission test |
 | Source whitespace check | Passed for project code; upstream vendor formatting and recovered Markdown hard breaks excluded |
@@ -30,6 +30,8 @@ The playback checks change every control while the timeline is paused, compare t
 The collector checks cover the inferred reference area, zero area, independent changes to final-link capture, and electrical output at Earth and Mercury under matching assumptions. Browser checks follow custom area and capture values through a route change, an export, and a visit to the present-day technology view.
 
 The period tests integrate sunlight over the open portions of a route, including a brief obstruction between hourly samples and an interval when both Venus hops are blocked. The five-year browser check compares both displayed route rows against the downloaded JSON. A zero-power input leaves the calculated times of solar blockage intact.
+
+The automatic-year checks cover panel exposure and cooling across the orbit, power during a solar blockage, annual energy, and leap-day playback. Browser checks cover the live controls, route selection, report download, replay on a phone-sized screen and restoration of the previous manual settings.
 
 ## Observed issues resolved
 

@@ -16,6 +16,7 @@
     <link rel="stylesheet" href="src/orbit-player.css" />
     <link rel="stylesheet" href="src/technology-view.css" />
     <link rel="stylesheet" href="src/mission-review.css" />
+    <link rel="stylesheet" href="src/automatic-player.css" />
   </head>
   <body>
     <main class="app-shell">
@@ -83,6 +84,16 @@
         </div>
       </section>
       <section id="technology-view" hidden></section>
+      <section
+        id="automatic-demo"
+        data-mission-only
+        aria-label="Automatic mission playback"
+      ></section>
+      <p id="automatic-start-error" hidden role="alert">
+        This year would extend past the orbital model’s date range. Move the
+        Orbit playback date to January 1, 2050 or earlier, then start the year
+        again.
+      </p>
       <section
         id="mission-review"
         aria-label="Mission at a glance"

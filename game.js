@@ -1,3 +1,5 @@
+import { createAutomaticYear } from "./src/automatic-year.js";
+import { createAutomaticPlayer } from "./src/automatic-player.js";
 import { createMissionReview } from "./src/mission-review.js";
 import { availabilityMarkdown } from "./src/route-availability.js";
 import { createOrbitPlayer } from "./src/orbit-player.js";
@@ -84,6 +86,9 @@ const els = {
 };
 
 let missionReview;
+let automaticPlayer;
+let automaticFrame;
+let manualSession;
 let CONFIG = null;
 const scenarioSelect = document.getElementById("scenario-select");
 const technologyView = document.getElementById("technology-view");
@@ -259,7 +264,8 @@ async function init() {
   } else {
     if (location.hash === "#review-collector")
       document.getElementById("review-collector").open = true;
-    if (params.get("orbits") === "1")
+    if (params.get("autoplay") === "1") automaticPlayer.start();
+    else if (params.get("orbits") === "1")
       document.getElementById("orbit-open").click();
   }
 }
@@ -431,6 +437,11 @@ function renderReview() {
 
 function computeMetrics() {
   fullResult = simulate(CONFIG, { ...state.controls, route: state.route });
+  updateMissionMetrics();
+  renderWorkspace();
+}
+
+function updateMissionMetrics() {
   const out = (id) => fullResult.stages.find((x) => x.id === id)?.outputMW ?? 0;
   const at = (gate, id) => (state.completed.has(gate) ? out(id) : 0);
   state.metrics = {
@@ -444,14 +455,14 @@ function computeMetrics() {
     microwave: at("convert", "microwaveConversion"),
     rectenna: at("rectenna", "rectenna"),
     delivered: at("deliver", "gridHandoff"),
-    integrity: state.completed.has("laser")
-      ? fullResult.collector.spaceCapture * alignmentScore()
-      : 0,
+    integrity:
+      state.completed.has("laser") && !automaticFrame?.blocked
+        ? fullResult.collector.spaceCapture * alignmentScore()
+        : 0,
     efficiency: state.completed.has("deliver")
       ? fullResult.efficiencyPercent
       : 0,
   };
-  renderWorkspace();
 }
 
 function lossRows() {
@@ -582,6 +593,7 @@ function updateScenarioLink() {
 }
 
 function selectScenario() {
+  document.getElementById("automatic-start-error").hidden = true;
   const selected = scenarioSelect.value;
   const evidence = selected === "technology";
   const leavingEvidence = !technologyView.hidden;
@@ -609,12 +621,144 @@ function selectScenario() {
 }
 
 function currentReport() {
+  if (automaticFrame) {
+    const { limitations: automaticLimitations, ...year } =
+      automaticPlayer.report();
+    return {
+      ...fullResult,
+      ...year,
+      automaticLimitations,
+      mode: "automatic-year",
+      cumulativeMWh: automaticFrame.cumulativeMWh,
+      projectedFluxWm2: automaticFrame.projectedFluxWm2,
+      blocked: automaticFrame.blocked,
+      operatingReason: automaticFrame.reason,
+    };
+  }
   return technologyView.hidden
     ? fullResult
     : evidenceReport(technologyPreset, technologyArea);
 }
 
+const lockedDuringAutomatic = [
+  "#scenario-select",
+  "#route-select",
+  "#array-angle",
+  "#radiator-extension",
+  "#relay-alignment",
+  "#downlink-mode",
+  "#review-area",
+  "#review-capture",
+  "#review-orbits",
+  "#review-technology",
+  "#orbit-open",
+];
+
+function setAutomaticLayout(active) {
+  document.body.classList.toggle("automatic-running", active);
+  for (const selector of lockedDuringAutomatic)
+    document.querySelector(selector).disabled = active;
+  document
+    .querySelector(".mission-metrics")
+    .setAttribute("aria-live", active ? "off" : "polite");
+}
+
+function startAutomaticMission() {
+  const start = orbitPlayer.currentTimestamp();
+  // The orbit fit is published through 2050. A full year must fit inside it.
+  if (start > Date.UTC(2050, 0, 1)) {
+    document.getElementById("automatic-start-error").hidden = false;
+    return null;
+  }
+  document.getElementById("automatic-start-error").hidden = true;
+  const engine = createAutomaticYear(
+    CONFIG,
+    state.controls,
+    state.route,
+    start,
+  );
+  manualSession = {
+    controls: state.controls,
+    completed: state.completed,
+    reopenOrbit: !document.getElementById("orbit-panel").hidden,
+  };
+  if (manualSession.reopenOrbit) document.getElementById("orbit-close").click();
+  state.completed = new Set(steps.map((step) => step.id));
+  setAutomaticLayout(true);
+  return engine;
+}
+
+function displayAutomaticFrame(frame) {
+  automaticFrame = frame;
+  fullResult = frame.result;
+  state.controls = fullResult.controls;
+  updateMissionMetrics();
+  syncInputs();
+  updateControlReadings();
+  renderControlEffects();
+  renderMetrics();
+  networkMap.update(state, fullResult, formatPower);
+  renderLedger();
+}
+
+function leaveAutomaticMission() {
+  automaticFrame = null;
+  state.controls = manualSession.controls;
+  state.completed = manualSession.completed;
+  setAutomaticLayout(false);
+  syncInputs();
+  computeMetrics();
+  render();
+  if (manualSession.reopenOrbit) document.getElementById("orbit-open").click();
+  manualSession = null;
+}
+
+function automaticMarkdown(report) {
+  const fmt = (value) => powerNumber.format(value);
+  const lines = [
+    "# Helios automatic mission year",
+    "",
+    `Scenario: ${report.scenarioName}. Route: ${report.route}.`,
+    `Period: ${report.startUTC} to ${report.endUTC}.`,
+    "",
+    `Estimated energy for the full year: ${fmt(report.totalMWh)} MWh.`,
+    `Average grid power: ${fmt(report.averageGridMW)} MW. Solar blockage: ${fmt(report.blockedHours)} hours.`,
+    "",
+    "## Selected instant",
+    "",
+    `${report.selectedUTC} · ${report.operatingReason}`,
+    `Panel tilt: ${fmt(report.controls.angle)}°. Cooling setting: ${fmt(report.controls.radiator)}%.`,
+    `Sunlight on the panel: ${fmt(report.projectedFluxWm2)} W/m². Grid output: ${fmt(report.deliveredMW)} MW.`,
+    `Energy delivered since the beginning of this run: ${fmt(report.cumulativeMWh)} MWh.`,
+    "",
+    "| Stage | Input (MW) | Output (MW) |",
+    "|---|---:|---:|",
+    ...report.stages.map(
+      (row) => `| ${row.label} | ${fmt(row.inputMW)} | ${fmt(row.outputMW)} |`,
+    ),
+    "",
+    "## Operating assumptions",
+    "",
+    `Illustrative panel exposure limit: ${fmt(report.projectedFluxLimitWm2)} W/m².`,
+    report.policy,
+    report.method,
+    report.automaticLimitations,
+    "",
+    "The JSON download includes the scenario and the inputs used for this run.",
+    `[${report.source.title}](${report.source.url})`,
+  ];
+  return lines.join("\n");
+}
+
 function setupWorkspace() {
+  automaticPlayer = createAutomaticPlayer(
+    document.getElementById("automatic-demo"),
+    {
+      onStart: startAutomaticMission,
+      onFrame: displayAutomaticFrame,
+      onExit: leaveAutomaticMission,
+    },
+  );
   function changeControl(key, value) {
     state.controls[key] = value;
     computeMetrics();
@@ -729,11 +873,14 @@ function setupWorkspace() {
     document.querySelector(`#export-${kind}`).addEventListener("click", () => {
       const current = currentReport();
       const evidence = current.mode === "technology-evidence";
-      const report = evidence
-        ? current
-        : { ...current, routeAvailability: orbitPlayer.availability() };
+      const automatic = current.mode === "automatic-year";
+      const report =
+        evidence || automatic
+          ? current
+          : { ...current, routeAvailability: orbitPlayer.availability() };
       let text;
       if (kind === "json") text = JSON.stringify(report, null, 2);
+      else if (automatic) text = automaticMarkdown(report);
       else if (evidence) text = evidenceMarkdown(report);
       else
         text =
@@ -748,7 +895,7 @@ function setupWorkspace() {
       const a = document.createElement("a");
       a.href = url;
       const suffix = evidence ? report.presetId : state.route;
-      a.download = `helios-${scenarioSelect.value}-${suffix}.${kind}`;
+      a.download = `helios-${automatic ? "automatic-year" : scenarioSelect.value}-${suffix}.${kind}`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     });
@@ -798,10 +945,20 @@ function renderControlEffects() {
   }
   const gridScale = blockedLinkMessage ? 0 : scale;
   const grid = fullResult.deliveredMW * gridScale;
-  const difference = (fullResult.deliveredMW - defaultGridPower()) * gridScale;
-  const roundedDifference = powerNumber.format(Math.abs(difference));
   document.getElementById("effect-grid-value").textContent =
     powerNumber.format(grid) + " MW";
+  if (automaticFrame) {
+    document.getElementById("effect-grid-change").textContent =
+      automaticFrame.blocked
+        ? "Transfer paused by the Sun"
+        : "Selected route operating";
+    document.getElementById("effect-basis").textContent =
+      "Power at the automatic playback date";
+    document.getElementById("effect-zero").hidden = true;
+    return;
+  }
+  const difference = (fullResult.deliveredMW - defaultGridPower()) * gridScale;
+  const roundedDifference = powerNumber.format(Math.abs(difference));
   document.getElementById("effect-grid-change").textContent =
     roundedDifference === "0"
       ? "0 MW change from scenario defaults"
@@ -834,7 +991,12 @@ function renderWorkspace() {
     [otherRoute]: alternate.deliveredMW,
   });
   renderControlEffects();
-  const f = (n) => n.toFixed(3);
+  updateControlReadings();
+  renderScenarioAnalysis();
+  renderLedger();
+}
+
+function updateControlReadings() {
   document
     .getElementById("relay-alignment")
     .setAttribute("aria-valuetext", state.controls.alignment + " model units");
@@ -850,6 +1012,10 @@ function renderWorkspace() {
     state.controls.radiator + "%";
   document.querySelector("#alignment-value").textContent =
     state.controls.alignment;
+}
+
+function renderScenarioAnalysis() {
+  const f = (n) => n.toFixed(3);
   document.querySelector("#scenario-description").textContent =
     CONFIG.description;
   document.querySelector("#assumptions").innerHTML =
@@ -888,6 +1054,10 @@ function renderWorkspace() {
         `<div class="comparison-row ${id === document.querySelector("#scenario-select").value ? "active" : ""}"><span>${escapeHTML(r.scenarioName)}</span><strong>${f(r.deliveredMW)} MW · ${r.efficiencyPercent.toFixed(3)}%</strong><div class="comparison-track"><i style="width:${(100 * r.deliveredMW) / max}%"></i></div></div>`,
     )
     .join("");
+}
+
+function renderLedger() {
+  const f = (n) => n.toFixed(3);
   document.querySelector("#stage-ledger").innerHTML = fullResult.stages
     .map(
       (x) =>
