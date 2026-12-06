@@ -94,6 +94,13 @@
   line-height: 1;
   padding: 0;
 }
+#orbit-panel #orbit-fold-help {
+  border: 0;
+  background: transparent;
+}
+#orbit-panel #orbit-fold-help[hidden] {
+  display: none;
+}
 #orbit-body {
   min-height: 0;
   overflow-y: auto;

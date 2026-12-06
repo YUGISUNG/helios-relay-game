@@ -26,7 +26,8 @@ const panelMarkup = `
     </div>
     <div class="orbit-header-buttons">
       <button type="button" id="orbit-dock" aria-label="Move window to the right" title="Move window to the right">⇄</button>
-      <button type="button" id="orbit-fold" aria-label="Minimize orbit window" aria-expanded="true" aria-controls="orbit-body" title="Minimize orbit window">−</button>
+      <button type="button" id="orbit-fold-help" class="help-trigger" data-help="orbitPlayback" data-help-title="Orbit &amp; power" aria-label="About orbit playback" hidden>?</button>
+      <button type="button" data-help="orbitFold" data-help-title="Orbit window size" id="orbit-fold" aria-label="Minimize orbit window" aria-expanded="true" aria-controls="orbit-body">−</button>
       <button type="button" id="orbit-close" aria-label="Close orbit window" title="Close orbit window">×</button>
     </div>
   </header>
@@ -443,7 +444,7 @@ export function createOrbitPlayer(onPreviewScale = () => {}) {
     fold.textContent = collapsed ? "+" : "−";
     const action = (collapsed ? "Expand" : "Minimize") + " orbit window";
     fold.setAttribute("aria-label", action);
-    fold.title = action;
+    find("fold-help").hidden = !collapsed;
     fold.setAttribute("aria-expanded", String(!collapsed));
   }
 

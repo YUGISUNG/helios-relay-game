@@ -65,6 +65,10 @@ export const helpContent = {
   activeTransfer:
     "A solid link means the simulation is transferring power between those stations. The moving pulse shows its direction.",
 
+  orbitPlayback:
+    "Follow the spacecraft and see how much power each one receives and sends. The window uses your main settings, even while paused. Play or move the date slider to see how changing sunlight and the Sun blocking a link affect power on your chosen route.",
+  orbitFold:
+    "Use + to show the orbits and power readings, or − to tuck them away. This changes the window size. Playback and your main settings stay in sync.",
   networkView:
     "View the collector, relays and ground station together. The lines show which links are carrying power in the mission.",
   spacecraftView:

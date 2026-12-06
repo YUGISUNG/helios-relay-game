@@ -50,6 +50,32 @@ test("All six settings describe their meaning without changing mission inputs", 
   await expect(slider).toHaveValue(String(angle + 1));
 });
 
+test("Orbit help explains the preview on hover and keyboard focus before opening it", async ({
+  page,
+}) => {
+  await openSimulator(page);
+  const launcher = page.locator("#orbit-open");
+  const tip = page.getByRole("tooltip");
+  const panel = page.locator("#orbit-panel");
+  await expect(launcher).toHaveAccessibleDescription(/power/i);
+  await launcher.hover();
+  await expect(tip).toContainText(/settings|controls|sliders/i);
+  await expect(tip).toContainText(/date|time|year/i);
+  await expect(panel).toBeHidden();
+  await page.keyboard.press("Escape");
+  await expect(tip).toBeHidden();
+
+  await launcher.focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  await expect(launcher).toBeFocused();
+  await expect(tip).toBeVisible();
+  await expect(launcher).toHaveAttribute("aria-expanded", "false");
+  await page.keyboard.press("Enter");
+  await expect(panel).toBeVisible();
+  await expect(launcher).toHaveAttribute("aria-expanded", "true");
+});
+
 test("Keyboard users can read map objects and route-specific help", async ({
   page,
 }) => {
@@ -91,6 +117,38 @@ test.describe("Touch help", () => {
     hasTouch: true,
     isMobile: true,
     viewport: { width: 390, height: 844 },
+  });
+
+  test("A phone user can read orbit help separately and open the window with one tap", async ({
+    page,
+  }) => {
+    await openSimulator(page);
+    const help = page.locator("#orbit-help");
+    const launcher = page.locator("#orbit-open");
+    const panel = page.locator("#orbit-panel");
+    const tip = page.getByRole("tooltip");
+    const before = await missionState(page);
+    await help.tap();
+    await expect(tip).toContainText(/power/i);
+    await expect(tip).toContainText(/settings|controls|sliders/i);
+    await expect(panel).toBeHidden();
+    expect(await missionState(page)).toEqual(before);
+    await help.tap();
+    await expect(tip).toBeHidden();
+    await launcher.tap();
+    await expect(panel).toBeVisible();
+    await expect(tip).toBeHidden();
+
+    const fold = page.locator("#orbit-fold");
+    await fold.tap();
+    await expect(fold).toHaveAccessibleName(/expand/i);
+    await page.locator("#orbit-fold-help").tap();
+    await expect(tip).toContainText(/power/i);
+    await expect(page.locator("#orbit-body")).toBeHidden();
+    await expect(fold).toHaveAttribute("aria-expanded", "false");
+    await fold.tap();
+    await expect(page.locator("#orbit-body")).toBeVisible();
+    await expect(tip).toBeHidden();
   });
 
   test("A phone user can tap help, read it within the viewport and dismiss it", async ({
