@@ -1,3 +1,4 @@
+import { initHelp } from "./src/tooltips.js";
 import { createNetworkMap } from "./src/network-map.js";
 import {
   simulate,
@@ -171,8 +172,11 @@ async function init() {
   BASE_SOLAR_MW = CONFIG.incidentSolarMW;
   state.controls = { ...CONFIG.controls };
   const requestedRoute = new URLSearchParams(location.search).get("route");
-  state.route = ["direct", "venus"].includes(requestedRoute) ? requestedRoute : CONFIG.route;
+  state.route = ["direct", "venus"].includes(requestedRoute)
+    ? requestedRoute
+    : CONFIG.route;
   setupWorkspace();
+  initHelp(() => CONFIG);
 
   els.objectiveList.innerHTML = steps
     .map(
@@ -279,7 +283,7 @@ function render() {
 }
 
 function renderControls(step) {
-  els.stepControls.innerHTML = `<div class="readout"><div class="readout-line"><span>Projected capture</span><strong>${arrayScore().toFixed(1)}%</strong></div><div class="readout-line"><span>Mission state</span><strong>${networkStatus()}</strong></div></div>`;
+  els.stepControls.innerHTML = `<div class="readout"><div class="readout-line"><span data-help="projectedCapture" aria-describedby="help-projectedCapture" tabindex="0">Projected capture</span><strong>${arrayScore().toFixed(1)}%</strong></div><div class="readout-line"><span data-help="missionState" aria-describedby="help-missionState" tabindex="0">Mission state</span><strong>${networkStatus()}</strong></div></div>`;
 }
 
 function renderObjectives() {
@@ -340,7 +344,7 @@ function renderReview() {
       return `
       <div class="loss-row">
         <div class="loss-row-main">
-          <span class="loss-label">${row.label}<span class="basis-tag basis-${row.basis}">${row.basis}</span></span>
+          <span class="loss-label"><button type="button" class="term-help" data-help="${row.id}" aria-describedby="help-${row.id}">${row.label}</button><span class="basis-tag basis-${row.basis}" tabindex="0" data-help="${row.basis === "hypothetical" ? "hypothetical" : "geometric"}" aria-describedby="help-${row.basis === "hypothetical" ? "hypothetical" : "geometric"}">${row.basis}</span></span>
           <div class="loss-bar"><div class="loss-fill" style="width: ${pct}%"></div></div>
           <strong>${formatPower(row.loss)}</strong>
         </div>
@@ -377,6 +381,7 @@ function computeMetrics() {
 
 function lossRows() {
   return fullResult.stages.map((x) => ({
+    id: x.id,
     label: x.label,
     loss: x.lossMW,
     basis: x.basis,
@@ -597,6 +602,15 @@ function escapeHTML(value) {
 function renderWorkspace() {
   if (!fullResult) return;
   const f = (n) => n.toFixed(3);
+  document
+    .getElementById("relay-alignment")
+    .setAttribute("aria-valuetext", state.controls.alignment + " model units");
+  document
+    .getElementById("radiator-extension")
+    .setAttribute("aria-valuetext", state.controls.radiator + " percent");
+  document
+    .getElementById("array-angle")
+    .setAttribute("aria-valuetext", state.controls.angle + " degrees");
   document.querySelector("#angle-value").textContent =
     state.controls.angle + "°";
   document.querySelector("#radiator-value").textContent =
@@ -640,7 +654,7 @@ function renderWorkspace() {
   document.querySelector("#stage-ledger").innerHTML = fullResult.stages
     .map(
       (x) =>
-        `<tr><td>${escapeHTML(x.label)}</td><td>${f(x.inputMW)}</td><td>${f(x.outputMW)}</td><td>${f(x.lossMW)}</td><td>${(x.retained * 100).toFixed(2)}%</td></tr>`,
+        `<tr><td><button class="term-help" type="button" data-help="${x.id}" aria-describedby="help-${x.id}">${escapeHTML(x.label)}</button></td><td>${f(x.inputMW)}</td><td>${f(x.outputMW)}</td><td>${f(x.lossMW)}</td><td>${(x.retained * 100).toFixed(2)}%</td></tr>`,
     )
     .join("");
   document.querySelector("#budget-summary").textContent =

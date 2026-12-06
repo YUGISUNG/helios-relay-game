@@ -1460,3 +1460,139 @@ tbody tr:last-child {
     font-size: 0.7rem;
   }
 }
+
+/* Keep explanations outside the map and table scroll containers. */
+#helios-tooltip {
+  position: fixed;
+  z-index: 20;
+  width: 19rem;
+  padding: 12px 14px;
+  border: 1px solid #506374;
+  border-radius: 8px;
+  background: #15222e;
+  color: #e8eff4;
+  box-shadow: 0 5px 22px #01070bd4;
+  font-size: 0.8rem;
+  line-height: 1.48;
+  text-align: left;
+  overflow-wrap: break-word;
+}
+#helios-tooltip strong {
+  display: block;
+  font-size: 0.79rem;
+  color: #f2ce92;
+  margin-bottom: 4px;
+}
+#helios-tooltip p {
+  margin: 0;
+}
+#helios-tooltip small {
+  display: block;
+  margin-top: 7px;
+  border-top: 1px solid #364958;
+  padding-top: 6px;
+  color: #c3d5dc;
+  font-size: 0.73rem;
+}
+.setting-label,
+.option-help {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.scenario-bar .setting-label {
+  margin-bottom: 4px;
+}
+.scenario-bar .setting-label label,
+.live-controls .setting-label label {
+  margin: 0;
+}
+.live-controls .setting-label output {
+  margin-left: auto;
+  font-size: 0.73rem;
+}
+.live-controls .setting-label {
+  margin-top: 3px;
+}
+button.help-trigger {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 26px;
+  width: 26px;
+  height: 26px;
+  min-height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: #c1cfd8;
+  background: transparent;
+  box-shadow: none;
+  cursor: help;
+  position: relative;
+  font:
+    600 11px/1 system-ui,
+    sans-serif;
+}
+button.help-trigger::before {
+  content: "";
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border: 1px solid #788d9e;
+  border-radius: 50%;
+}
+.help-trigger:hover,
+.help-trigger:focus-visible {
+  color: #ffe0a6;
+}
+.help-trigger:hover::before,
+.help-trigger:focus-visible::before {
+  border-color: #e4bf81;
+}
+[data-help][tabindex="0"],
+label[data-help] {
+  cursor: help;
+}
+[data-help]:focus-visible {
+  outline: 2px solid #96d4e0;
+  outline-offset: 2px;
+}
+.map-surface .map-hotspot {
+  position: absolute;
+  z-index: 2;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: none;
+  cursor: help;
+  touch-action: pan-x pan-y;
+}
+.map-surface .map-hotspot:focus-visible {
+  outline-offset: -2px;
+}
+.map-surface .map-hotspot:active {
+  transform: none;
+}
+button.term-help {
+  display: inline;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  font: inherit;
+  color: inherit;
+  background: none;
+  cursor: help;
+  text-align: inherit;
+  text-decoration: underline dotted #657b8b;
+  text-underline-offset: 0.22em;
+}
+@media (pointer: coarse) {
+  button.help-trigger {
+    min-width: 36px;
+    min-height: 36px;
+  }
+}

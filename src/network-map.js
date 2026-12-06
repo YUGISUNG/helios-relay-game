@@ -10,6 +10,45 @@ const stations = {
   ground: { x: 1121, y: 402, width: 245, gate: "deliver", metric: "delivered" },
 };
 
+const bodies = [
+  {
+    id: "sun",
+    name: "Sun",
+    x: -12,
+    y: 307,
+    radius: 165,
+    labelX: 46,
+    labelY: 501,
+  },
+  {
+    id: "mercury",
+    name: "Mercury",
+    x: 336,
+    y: 415,
+    radius: 52,
+    labelX: 336,
+    labelY: 497,
+  },
+  {
+    id: "venus",
+    name: "Venus",
+    x: 578,
+    y: 336,
+    radius: 53,
+    labelX: 578,
+    labelY: 420,
+  },
+  {
+    id: "earth",
+    name: "Earth",
+    x: 847,
+    y: 367,
+    radius: 99,
+    labelX: 847,
+    labelY: 502,
+  },
+];
+
 // Quadratic curves anchor each schematic link to the illustrated hardware.
 const links = {
   sunlight: {
@@ -179,18 +218,19 @@ function drawLink(ctx, link, active) {
   ctx.restore();
 }
 
-function drawPulse(ctx, link, phase) {
+function pointOnLink(link, t) {
   const [x, y, cx, cy, ex, ey] = link.points;
-  function location(t) {
-    const s = 1 - t;
-    return [
-      s * s * x + 2 * s * t * cx + t * t * ex,
-      s * s * y + 2 * s * t * cy + t * t * ey,
-    ];
-  }
+  const s = 1 - t;
+  return [
+    s * s * x + 2 * s * t * cx + t * t * ex,
+    s * s * y + 2 * s * t * cy + t * t * ey,
+  ];
+}
+
+function drawPulse(ctx, link, phase) {
   const t = phase % 1;
-  const [dx, dy] = location(t);
-  const [tx, ty] = location(Math.max(0, t - 0.036));
+  const [dx, dy] = pointOnLink(link, t);
+  const [tx, ty] = pointOnLink(link, Math.max(0, t - 0.036));
   ctx.save();
   ctx.strokeStyle = link.tint;
   ctx.lineWidth = 2.5;
@@ -221,10 +261,9 @@ function paintScene(ctx, sky, state) {
   if (via) orbitalArc(ctx, 573, 307, 80, 47, -1.02, "rgba(200,179,150,.21)");
   orbitalArc(ctx, 845, 327, 144, 80, -1.21, "rgba(137,191,224,.22)");
 
-  drawBody(ctx, "sun", -12, 307, 165);
-  drawBody(ctx, "mercury", 336, 415, 52);
-  if (via) drawBody(ctx, "venus", 578, 336, 53);
-  drawBody(ctx, "earth", 847, 367, 99);
+  const visibleBodies = bodies.filter((body) => body.id !== "venus" || via);
+  for (const { id, x, y, radius } of visibleBodies)
+    drawBody(ctx, id, x, y, radius);
 
   for (const link of routeLinks(via))
     drawLink(ctx, link, state.metrics[link.metric] > 0);
@@ -269,10 +308,11 @@ function paintScene(ctx, sky, state) {
     align: "center",
     color: "#afd7cb",
   });
-  label(ctx, "Sun", 46, 501, { size: 22 });
-  label(ctx, "Mercury", 336, 497, { size: 20, align: "center" });
-  if (via) label(ctx, "Venus", 578, 420, { size: 20, align: "center" });
-  label(ctx, "Earth", 847, 502, { size: 22, align: "center" });
+  for (const body of visibleBodies)
+    label(ctx, body.name, body.labelX, body.labelY, {
+      size: body.id === "sun" || body.id === "earth" ? 22 : 20,
+      align: body.id === "sun" ? "left" : "center",
+    });
   label(ctx, "MICROWAVE DOWNLINK", 1092, 248, {
     size: 11,
     mono: true,
@@ -304,29 +344,121 @@ function paintScene(ctx, sky, state) {
   }
 }
 
+// Position focusable DOM targets in the same coordinate system as the artwork.
+// Percentages follow both canvas dimensions when the user zooms or resizes.
+function addMapHelp(surface) {
+  const routeTargets = [];
+  function target(key, name, x, y, width, height, route) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "map-hotspot";
+    button.dataset.help = key;
+    button.setAttribute("aria-label", "About " + name);
+    button.style.left = (100 * x) / WIDTH + "%";
+    button.style.top = (100 * y) / HEIGHT + "%";
+    button.style.width = (100 * width) / WIDTH + "%";
+    button.style.height = (100 * height) / HEIGHT + "%";
+    surface.append(button);
+    if (route) routeTargets.push({ button, route });
+  }
+  for (const body of bodies) {
+    const left = Math.max(0, body.x - body.radius);
+    const top = body.y - body.radius;
+    target(
+      body.id,
+      body.id === "sun" ? "the Sun" : body.name,
+      left,
+      top,
+      body.x + body.radius - left,
+      body.labelY + 5 - top,
+      body.id === "venus" ? "venus" : null,
+    );
+  }
+  // Use the exposed section between icons for each transfer. The downlink
+  // and direct link also have printed captions next to their curves.
+  const transferTargets = [
+    [links.sunlight, "sunlight", "incoming sunlight", 0.15, 43, 38, null],
+    [
+      links.direct,
+      "optical",
+      "the direct optical link",
+      0.5,
+      160,
+      66,
+      "direct",
+    ],
+    [
+      links.outbound,
+      "optical",
+      "the Mercury to Venus optical link",
+      0.58,
+      86,
+      40,
+      "venus",
+    ],
+    [
+      links.inbound,
+      "optical",
+      "the Venus to Earth optical link",
+      0.52,
+      96,
+      40,
+      "venus",
+    ],
+    [links.downlink, "downlink", "the microwave downlink", 0.54, 167, 52, null],
+  ];
+  for (const [link, key, name, t, width, height, route] of transferTargets) {
+    const [x, y] = pointOnLink(link, t);
+    const left = link === links.downlink ? x - 30 : x - width / 2;
+    target(key, name, left, y - height / 2, width, height, route);
+  }
+  // Include the station name above or below each vehicle in its hit area.
+  for (const [id, name, top, bottom] of [
+    ["collector", "the Helios collector", 161, 322],
+    ["relay", "the Venus relay", 70, 232],
+    ["receiver", "the Gaia receiver", 58, 255],
+    ["ground", "the ground rectenna field", 335, 530],
+  ]) {
+    const station = stations[id];
+    target(
+      id,
+      name,
+      station.x - station.width / 2,
+      top,
+      station.width,
+      bottom - top,
+      id === "relay" ? "venus" : null,
+    );
+  }
+  return routeTargets;
+}
+
 export function createNetworkMap(canvas) {
   const ctx = canvas.getContext("2d");
   const plate = document.createElement("canvas");
   const surface = canvas.parentElement;
+  const routeHelpTargets = addMapHelp(surface);
   const viewport = document.querySelector("#network-viewport");
   const zoomOut = document.querySelector("#map-out"),
     zoomIn = document.querySelector("#map-in");
   const media = matchMedia("(prefers-reduced-motion: reduce)");
   const flow = document.querySelector("#map-flow");
   const flowSteps = [
-    ["deploy", "captured", "Collection"],
-    ["thermal", "thermaled", "Thermal retention"],
-    ["laser", "diverged", "Space link"],
-    ["align", "received", "Earth receiver"],
-    ["convert", "microwave", "Downlink"],
-    ["rectenna", "rectenna", "Rectenna"],
-    ["deliver", "delivered", "Grid delivery"],
-  ].map(([gate, metric, name]) => {
+    ["deploy", "captured", "Collection", "captured"],
+    ["thermal", "thermaled", "Thermal retention", "thermalRetention"],
+    ["laser", "diverged", "Space link", "spaceCapture"],
+    ["align", "received", "Earth receiver", "received"],
+    ["convert", "microwave", "Downlink", "microwave"],
+    ["rectenna", "rectenna", "Rectenna", "rectenna"],
+    ["deliver", "delivered", "Grid delivery", "delivered"],
+  ].map(([gate, metric, name, help]) => {
     const item = document.createElement("li"),
       value = document.createElement("strong"),
       meter = document.createElement("meter");
     const label = document.createElement("span");
     label.textContent = name;
+    label.dataset.help = help;
+    label.tabIndex = 0;
     meter.setAttribute("aria-label", name + " share of incident power");
     item.append(label, meter, value);
     flow.append(item);
@@ -445,6 +577,8 @@ export function createNetworkMap(canvas) {
     update(next, result, formatPower) {
       state = next;
       const via = state.route === "venus";
+      for (const { button, route } of routeHelpTargets)
+        button.hidden = route !== state.route;
       activeLinks = routeLinks(via).filter(
         (link) => state.metrics[link.metric] > 0,
       );

@@ -27,7 +27,7 @@ npm start
 
 Open http://127.0.0.1:8765. Alternatively, run `python -m http.server 8765 --bind 127.0.0.1`. Use HTTP; opening `index.html` directly will prevent scenario loading.
 
-The network map opens first. To open the Venus route directly, use [the relay view](http://127.0.0.1:8765/?route=venus#view-network). Select a station below the map to zoom to it. On a phone, swipe across the map to follow the route. Moving pulses mark active transfers. Expand **Power through the network** for the amounts retained at each mission stage.
+The network map opens first. Hover over a setting or use its **?** button for an explanation. Tap a station or planet to learn its role. Keyboard users can press Tab to read help and Escape to dismiss it. To open the Venus route directly, use [the relay view](http://127.0.0.1:8765/?route=venus#view-network). Select a station below the map to zoom to it. On a phone, swipe across the map to follow the route. Moving pulses mark active transfers. Expand **Power through the network** for the amounts retained at each mission stage.
 
 In **Spacecraft**, drag to orbit the camera and scroll to zoom. **Reset view** restores the starting position. **Slow orbit** is optional and respects reduced-motion preferences. Low-power quality limits rendering resolution. The panel slider uses 0° for a normal facing the Sun and 90° for an edge-on panel.
 

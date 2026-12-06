@@ -26,12 +26,21 @@
         </div>
         <div class="mission-metrics" aria-live="polite">
           <span
+            data-help-title="Mission efficiency"
+            data-help="efficiency"
+            tabindex="0"
             >Mission efficiency <strong id="hud-efficiency">0%</strong></span
           >
           <span
+            data-help-title="Grid delivery"
+            data-help="delivered"
+            tabindex="0"
             >Mission delivered <strong id="hud-delivered">0 MW</strong></span
           >
           <span
+            data-help-title="Thermal reserve index"
+            data-help="reserve"
+            tabindex="0"
             >Thermal reserve index <strong id="hud-thermal">--</strong></span
           >
         </div>
@@ -40,7 +49,7 @@
       <section class="scenario-bar" aria-label="Scenario configuration">
         <div>
           <label for="scenario-select">SCENARIO</label
-          ><select id="scenario-select">
+          ><select id="scenario-select" data-setting-help="scenario">
             <option value="baseline">Baseline relay network</option>
             <option value="failure">Degraded-performance network</option>
             <option value="improved">Hypothetical improved efficiency</option>
@@ -48,26 +57,39 @@
         </div>
         <div>
           <label for="route-select">ARCHITECTURE</label
-          ><select id="route-select">
+          ><select id="route-select" data-setting-help="architecture">
             <option value="direct">Direct · Mercury to Earth</option>
             <option value="venus">Relay · via Venus</option>
           </select>
         </div>
-        <p class="concept-badge">
+        <p class="concept-badge" data-help="conceptual" tabindex="0">
           <span></span> Conceptual model · not validated
         </p>
         <div class="export-actions">
-          <button id="export-md" type="button">↓ Report .md</button
-          ><button id="export-json" type="button">↓ Data .json</button>
+          <button id="export-md" data-help="exportMd" type="button">
+            ↓ Report .md</button
+          ><button id="export-json" data-help="exportJson" type="button">
+            ↓ Data .json
+          </button>
         </div>
       </section>
       <nav class="route-strip" aria-label="Relay route">
         <ol id="route-list">
-          <li class="active" data-zone="sun"><span></span>Sun</li>
-          <li data-zone="mercury"><span></span>Mercury Zone</li>
-          <li data-zone="venus" hidden><span></span>Venus Relay</li>
-          <li data-zone="earth"><span></span>Earth Orbit</li>
-          <li data-zone="ground"><span></span>Ground Rectenna</li>
+          <li class="active" data-zone="sun" data-help="sun" tabindex="0">
+            <span></span>Sun
+          </li>
+          <li data-zone="mercury" data-help="mercury" tabindex="0">
+            <span></span>Mercury Zone
+          </li>
+          <li data-zone="venus" data-help="relay" tabindex="0" hidden>
+            <span></span>Venus Relay
+          </li>
+          <li data-zone="earth" data-help="earth" tabindex="0">
+            <span></span>Earth Orbit
+          </li>
+          <li data-zone="ground" data-help="ground" tabindex="0">
+            <span></span>Ground Rectenna
+          </li>
         </ol>
       </nav>
 
@@ -80,17 +102,25 @@
             <div>
               <button
                 id="view-network"
+                data-help="networkView"
                 class="selected"
                 type="button"
                 aria-pressed="true"
               >
                 Network map
               </button>
-              <button id="view-spacecraft" type="button" aria-pressed="false">
+              <button
+                id="view-spacecraft"
+                data-help="spacecraftView"
+                type="button"
+                aria-pressed="false"
+              >
                 Spacecraft
               </button>
             </div>
-            <button id="reset-view" type="button">Reset view ↺</button>
+            <button id="reset-view" data-help="resetView" type="button">
+              Reset view ↺
+            </button>
           </div>
           <div id="network-view">
             <div class="map-window">
@@ -118,35 +148,69 @@
             </div>
             <div class="map-tools">
               <div class="map-legend" aria-label="Route line legend">
-                <span><i class="planned"></i>No transfer</span
-                ><span><i class="active"></i>Active transfer</span>
+                <span data-help="standby" tabindex="0"
+                  ><i class="planned"></i>No transfer</span
+                ><span data-help="activeTransfer" tabindex="0"
+                  ><i class="active"></i>Active transfer</span
+                >
               </div>
               <div class="map-zoom" aria-label="Map magnification">
-                <button type="button" id="map-out" aria-label="Zoom out">
+                <button
+                  type="button"
+                  id="map-out"
+                  data-help="zoomOut"
+                  aria-label="Zoom out"
+                >
                   −
                 </button>
                 <output id="map-scale" aria-label="Map zoom">100%</output>
-                <button type="button" id="map-in" aria-label="Zoom in">
+                <button
+                  type="button"
+                  id="map-in"
+                  data-help="zoomIn"
+                  aria-label="Zoom in"
+                >
                   +
                 </button>
               </div>
             </div>
             <div class="station-readouts" aria-label="Inspect a station">
-              <button type="button" data-station="collector">
+              <button
+                type="button"
+                data-station="collector"
+                data-help-title="Helios collector"
+                data-help="collector"
+              >
                 <span>Helios collector</span><strong>Standby</strong>
               </button>
-              <button type="button" data-station="relay" hidden>
+              <button
+                type="button"
+                data-station="relay"
+                data-help-title="Venus relay"
+                data-help="relay"
+                hidden
+              >
                 <span>Venus relay</span><strong>Standby</strong>
               </button>
-              <button type="button" data-station="receiver">
+              <button
+                type="button"
+                data-station="receiver"
+                data-help-title="Gaia receiver"
+                data-help="receiver"
+              >
                 <span>Gaia receiver</span><strong>Standby</strong>
               </button>
-              <button type="button" data-station="ground">
+              <button
+                type="button"
+                data-station="ground"
+                data-help-title="Grid delivery"
+                data-help="ground"
+              >
                 <span>Grid delivery</span><strong>Standby</strong>
               </button>
             </div>
             <details class="flow-details">
-              <summary>Power through the network</summary>
+              <summary data-help="flow">Power through the network</summary>
               <ol id="map-flow"></ol>
             </details>
             <p id="map-description" class="map-sr"></p>
@@ -159,8 +223,8 @@
           <div id="spacecraft-view" hidden></div>
           <div class="scene-caption">
             <span id="scene-status"
-              >Illustrative orbits and links · distances and sizes not to
-              scale</span
+              >Tap a map object for its description · Illustrative orbits and
+              links, not to scale</span
             >
             <a id="map-credits" href="assets/network/CREDITS.md"
               >Image credits</a
@@ -170,14 +234,35 @@
             >
           </div>
           <div class="scene-options" hidden>
-            <label><input type="checkbox" id="cinematic" /> Slow orbit</label>
-            <label
-              >Quality
-              <select id="visual-quality">
+            <div class="option-help">
+              <label data-help="slowOrbit"
+                ><input type="checkbox" id="cinematic" data-help="slowOrbit" />
+                Slow orbit</label
+              >
+              <button
+                type="button"
+                class="help-trigger"
+                data-help="slowOrbit"
+                aria-label="About slow orbit"
+              >
+                ?
+              </button>
+            </div>
+            <div class="option-help">
+              <label data-help="quality" for="visual-quality">Quality</label>
+              <button
+                type="button"
+                class="help-trigger"
+                data-help="quality"
+                aria-label="About rendering quality"
+              >
+                ?
+              </button>
+              <select id="visual-quality" data-help="quality">
                 <option value="high">Standard</option>
                 <option value="low">Low power</option>
-              </select></label
-            >
+              </select>
+            </div>
             <span>Illustrative hardware · Earth backdrop · not to scale</span>
           </div>
         </section>
@@ -208,6 +293,7 @@
               >Panel incidence <output id="angle-value">15°</output></label
             ><input
               id="array-angle"
+              data-setting-help="incidence"
               type="range"
               min="0"
               max="90"
@@ -219,6 +305,7 @@
               >Radiator setting <output id="radiator-value">80%</output></label
             ><input
               id="radiator-extension"
+              data-setting-help="radiator"
               type="range"
               min="0"
               max="100"
@@ -230,6 +317,7 @@
               <output id="alignment-value">0</output></label
             ><input
               id="relay-alignment"
+              data-setting-help="alignment"
               type="range"
               min="-12"
               max="12"
@@ -238,7 +326,7 @@
             />
             <p>Abstract control units; not a pointing angle.</p>
             <label for="downlink-mode">Conversion assumption</label
-            ><select id="downlink-mode">
+            ><select id="downlink-mode" data-setting-help="conversion">
               <option value="conservative">Conservative</option>
               <option value="reference">Reference</option>
               <option value="optimistic">Optimistic</option>
@@ -251,30 +339,50 @@
           ></section>
 
           <div class="action-row">
-            <button id="primary-action" class="primary-action" type="button">
+            <button
+              id="primary-action"
+              data-help="advance"
+              class="primary-action"
+              type="button"
+            >
               Deploy Helios Collector
             </button>
-            <button id="back-action" type="button">Back</button>
-            <button id="reset-action" type="button">Reset</button>
+            <button id="back-action" data-help="back" type="button">
+              Back
+            </button>
+            <button id="reset-action" data-help="resetMission" type="button">
+              Reset
+            </button>
           </div>
 
           <p id="step-feedback" class="step-feedback" aria-live="polite"></p>
 
           <section class="telemetry" aria-label="Energy telemetry">
             <div class="telemetry-row">
-              <span>Captured solar power</span>
+              <span data-help="captured" tabindex="0"
+                >Captured solar power</span
+              >
               <strong id="metric-captured">0 MW</strong>
             </div>
             <div class="telemetry-row">
-              <span>Earth link retention proxy</span>
+              <span data-help="integrity" tabindex="0"
+                >Earth link retention proxy</span
+              >
               <strong id="metric-integrity">0%</strong>
             </div>
             <div class="telemetry-row">
-              <span>Earth optical received</span>
+              <span data-help="received" tabindex="0"
+                >Earth optical received</span
+              >
               <strong id="metric-earth">0 MW</strong>
             </div>
             <div class="telemetry-row">
-              <span>Usable output</span>
+              <span
+                data-help-title="Grid delivery"
+                data-help="delivered"
+                tabindex="0"
+                >Usable output</span
+              >
               <strong id="metric-output">0 MW</strong>
             </div>
           </section>
@@ -302,7 +410,7 @@
       <section class="analysis-grid">
         <article class="analysis-card">
           <p class="eyebrow">01 / SCENARIO COMPARISON</p>
-          <h2>Follow the power.</h2>
+          <h2 data-help="comparison" tabindex="0">Follow the power.</h2>
           <p>
             Complete-chain estimates using the current controls and route. The
             mission readouts above show only activated stages.
@@ -314,7 +422,9 @@
           <h2>Every assumption, visible.</h2>
           <p id="scenario-description"></p>
           <details>
-            <summary>Inspect input assumptions &amp; fractions</summary>
+            <summary data-help="assumptions">
+              Inspect input assumptions &amp; fractions
+            </summary>
             <div id="assumptions"></div>
           </details>
           <p>
@@ -339,11 +449,31 @@
           <table>
             <thead>
               <tr>
-                <th>Stage</th>
-                <th>Input MW</th>
-                <th>Output MW</th>
-                <th>Loss MW</th>
-                <th>Retained</th>
+                <th scope="col">
+                  <button type="button" class="term-help" data-help="stage">
+                    Stage
+                  </button>
+                </th>
+                <th scope="col">
+                  <button type="button" class="term-help" data-help="inputMW">
+                    Input MW
+                  </button>
+                </th>
+                <th scope="col">
+                  <button type="button" class="term-help" data-help="outputMW">
+                    Output MW
+                  </button>
+                </th>
+                <th scope="col">
+                  <button type="button" class="term-help" data-help="lossMW">
+                    Loss MW
+                  </button>
+                </th>
+                <th scope="col">
+                  <button type="button" class="term-help" data-help="retained">
+                    Retained
+                  </button>
+                </th>
               </tr>
             </thead>
             <tbody id="stage-ledger"></tbody>
