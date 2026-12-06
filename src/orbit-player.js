@@ -29,7 +29,8 @@ const panelMarkup = `
     </div>
   </header>
   <div id="orbit-body">
-    <canvas id="orbit-scene" role="img" width="360" height="198" aria-label="Approximate positions and spins of Mercury, Venus and Earth"></canvas>
+    <canvas id="orbit-scene" role="img" width="360" height="198" aria-label="Spacecraft orbits and planetary rotation" aria-describedby="orbit-map-key"></canvas>
+    <p id="orbit-map-key"><span class="orbit-map-line" aria-hidden="true"></span>Laser link between spacecraft. Local orbits are enlarged.</p>
     <div class="orbit-content">
       <div class="orbit-toolbar">
         <button type="button" id="orbit-play">Play</button>
@@ -38,8 +39,8 @@ const panelMarkup = `
           <option value="3">3 years</option><option value="4">4 years</option>
           <option value="5">5 years</option>
         </select></label>
-        <label>Speed <select id="orbit-rate" aria-label="Simulated days per second">
-          <option value="1">1 day/s</option><option selected value="10">10 days/s</option>
+        <label>Speed <select id="orbit-rate" aria-label="Simulation playback speed">
+          <option value="hour">1 hour/s</option><option selected value="1">1 day/s</option><option value="10">10 days/s</option>
           <option value="30">30 days/s</option>
         </select></label>
       </div>
@@ -66,7 +67,7 @@ const panelMarkup = `
         <summary>What do the MW readings mean?</summary>
         <p>Helios takes in sunlight and sends laser light. The Venus relay receives and sends laser light. Gaia receives laser light and sends microwaves. The ground station receives microwaves and supplies electricity to the grid.</p>
       </details>
-      <p class="orbit-assumptions">Full-route estimate. Sunlight varies with Mercury’s orbit. Each link keeps its assumed capture rate.</p>
+      <p class="orbit-assumptions">Power varies with sunlight at Mercury. The estimate assumes a clear path between spacecraft, even when the Sun appears to cross the line on this map.</p>
     </div>
   </div>`;
 
@@ -179,8 +180,16 @@ export function createOrbitPlayer(onPreviewScale = () => {}) {
 
   function setTable(result, routeChanged) {
     const via = result.route === "venus";
-    routeName.textContent = via ? "Mercury → Venus → Earth" : "Mercury → Earth";
     if (routeChanged) {
+      routeName.textContent = via
+        ? "Helios → Venus relay → Gaia"
+        : "Helios → Gaia";
+      scene.setAttribute(
+        "aria-label",
+        via
+          ? "Helios orbits Mercury and sends laser light to the relay orbiting Venus. The relay sends it to Gaia orbiting Earth. The dials show each planet’s spin."
+          : "Helios orbits Mercury and sends laser light directly to Gaia orbiting Earth. The dials show each planet’s spin.",
+      );
       table.innerHTML =
         row("Helios", "collectionGap", "mercuryLaser") +
         (via ? row("Venus relay", "venusCapture", "venusRetransmit") : "") +
@@ -236,11 +245,14 @@ export function createOrbitPlayer(onPreviewScale = () => {}) {
   function advance(now) {
     if (!playing || document.hidden || panel.hidden) return;
     if (lastTick === null || now - lastTick >= 64) {
-      if (lastTick !== null)
+      if (lastTick !== null) {
+        const daysPerSecond =
+          rate.value === "hour" ? 1 / 24 : Number(rate.value);
         days = Math.min(
           endDay,
-          days + ((now - lastTick) * Number(rate.value)) / 1000,
+          days + ((now - lastTick) * daysPerSecond) / 1000,
         );
+      }
       lastTick = now;
       if (days >= endDay) stop();
       paint();

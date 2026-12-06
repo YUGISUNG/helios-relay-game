@@ -109,6 +109,22 @@
   aspect-ratio: 360/198;
   background: #060d16;
 }
+#orbit-map-key {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px 7px;
+  margin: 0;
+  border-bottom: 1px solid #253641;
+  background: #09121b;
+  color: #bcced7;
+  font-size: 0.7rem;
+  line-height: 1.35;
+}
+.orbit-map-line {
+  flex: 0 0 15px;
+  border-top: 2px dashed #a9ddd1;
+}
 .orbit-content {
   padding: 9px 12px 11px;
 }

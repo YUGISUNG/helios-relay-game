@@ -92,12 +92,12 @@ const ROUTE_TO_ZONE = {
 const steps = [
   {
     id: "deploy",
-    title: "Place Helios near Mercury.",
+    title: "Place Helios in orbit around Mercury.",
     body: "Deploy the spacecraft so its solar panels can collect sunlight.",
     summary:
       "The panels make electricity from sunlight, just like solar panels on a roof. Aboard Helios, that electricity powers a laser. Its light carries energy to the next spacecraft without a wire between them.",
     action: "Deploy Helios Collector",
-    done: "Collector deployed near Mercury.",
+    done: "Collector deployed in orbit around Mercury.",
   },
   {
     id: "angle",
@@ -128,7 +128,7 @@ const steps = [
     action: "Send laser light",
     done: "The laser is sending light.",
     venusSummary:
-      "This route makes an extra stop near Venus. The relay turns the incoming laser light back into electricity, then uses it to power a second laser. That beam travels to Gaia near Earth.",
+      "On this route, Helios sends light to a relay orbiting Venus. The relay turns the incoming laser light back into electricity, then uses it to power a second laser. That beam travels to Gaia near Earth.",
   },
   {
     id: "align",

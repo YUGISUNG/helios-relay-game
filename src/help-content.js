@@ -3,7 +3,7 @@ export const helpContent = {
   scenario:
     "Choose baseline assumptions, a network with higher losses, or one with better efficiency. Changing scenarios restarts the mission with that scenario’s settings.",
   architecture:
-    "Choose the path power takes from Mercury to Earth. The Venus route adds a relay that receives and resends power. Changing routes restarts the mission.",
+    "Choose how Helios sends power to Gaia. The direct route connects the two spacecraft. The Venus route adds a relay spacecraft orbiting Venus. Changing routes restarts the mission.",
   incidence:
     "This angle measures how far the panels tilt away from facing the Sun. They collect the most sunlight at 0°, half as much at 60°, and none at 90°.",
   radiator:
@@ -28,9 +28,9 @@ export const helpContent = {
 
   sun: "Sunlight supplies the energy for the entire route. The calculation starts with the solar power that would fall on the collector if its panels faced the Sun.",
   mercury:
-    "Helios orbits the Sun near Mercury. Its solar panels turn sunlight into electricity.",
+    "Helios circles Mercury. Its solar panels turn sunlight into electricity.",
   venus:
-    "If you choose the Venus route, a spacecraft near Venus acts as a relay. It receives laser light from Helios and sends the energy onward to Gaia in a new beam.",
+    "If you choose the Venus route, a spacecraft orbiting Venus acts as a relay. It receives laser light from Helios and sends the energy onward to Gaia in a new beam.",
   earth:
     "Gaia receives laser light above Earth. It sends the energy the rest of the way as microwaves, which antennas on the ground can pick up.",
   collector:

@@ -1,6 +1,8 @@
 # Orbit playback
 
-The inset shows Mercury, Venus and Earth from above the plane of Earth's orbit. Each dot represents a planet. The dashed path identifies the selected energy route, and the Sun sits at the center. The spacecraft share the positions of their host planets for this picture. Planet radius and solar glow are enlarged so they remain visible.
+The inset shows Mercury, Venus and Earth from above the plane of Earth's orbit. Each round dot is a planet. The winged symbols are spacecraft. Helios travels around Mercury, Gaia travels around Earth, and the Venus route adds a relay that travels around Venus. The dashed line follows the spacecraft as they move. On the direct route, it connects Helios to Gaia. On the Venus route it joins Helios to the relay and the relay to Gaia. Gaia then sends the energy to the ground by microwave.
+
+The local orbits are enlarged so you can see the satellites move. For the animation, Helios circles Mercury in 2.4 Earth days, the relay circles Venus in 1.5 days, and Gaia circles Earth in 0.8 days. These periods and the starting positions are illustrative. Select **1 hour/s** to follow a spacecraft around its planet. The planet spin dials show how each planet turns on its axis. The map flattens the view and enlarges the Sun. A crossing on screen does not establish that the Sun physically blocks a link, and the power preview assumes every link has a clear path.
 
 Planet positions use the six orbital elements and their rates from JPL’s Table 1, fitted for 1800–2050. At each simulated date the app solves Kepler’s equation, then projects the planet's elliptical orbit onto the screen. Earth uses the center of mass of Earth and the Moon. The civil UTC timestamp approximates the astronomical time in the source table. The difference is negligible at the scale of this picture. [JPL approximate positions of the planets](https://ssd.jpl.nasa.gov/planets/approx_pos.html)
 
