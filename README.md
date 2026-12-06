@@ -28,6 +28,8 @@ npm start
 
 Open http://127.0.0.1:8765. Alternatively, run `python -m http.server 8765 --bind 127.0.0.1`. Use HTTP; opening `index.html` directly will prevent scenario loading.
 
+The mission summary above the map shows the sunlight intercepted by the collector, the electricity it generates, and modeled grid delivery. Open the collector calculation to change its area or inspect the same collector near Earth. The baseline starts at about 198,180 m², the collection area needed to intercept 1,800 MW of sunlight face-on at Mercury’s reference distance. Its active solar cell coverage and total spacecraft size are unknown. Changing the comparison location leaves the actual mission in Mercury orbit.
+
 The network map opens first. Hover over a setting or use its **?** button for an explanation. Tap a station or planet to learn its role. Keyboard users can press Tab to read help and Escape to dismiss it. To open the Venus route directly, use [the relay view](http://127.0.0.1:8765/?route=venus#view-network). Select a station below the map to zoom to it. On a phone, swipe across the map to follow the route. Moving pulses mark active transfers. Expand **Power through the network** for the amounts retained at each mission stage.
 
 Open **Orbit playback** above the map to follow the dashed laser link from Helios in Mercury orbit to Gaia in Earth orbit, directly or via the relay orbiting Venus. Each winged spacecraft moves on an enlarged local orbit. Select **1 hour/s** to follow it while its host planet moves around the Sun. Choose one to five years, then press **Play** or drag the date slider. For example, pause on a date and turn the panel angle to 60°. The collector intercepts half the sunlight available that day. The station table shows how much power each stop receives and sends on, and the chart compares your grid output with the default settings across the chosen span. [Open the Venus route with playback](http://127.0.0.1:8765/?route=venus&orbits=1#view-network).
@@ -38,7 +40,7 @@ Choose **Scenario → Present-day technology** to review what engineers have bui
 
 In **Spacecraft**, drag to orbit the camera and scroll to zoom. **Reset view** restores the starting position. **Slow orbit** is optional and respects reduced-motion preferences. Low-power quality limits rendering resolution. The panel slider uses 0° for a normal facing the Sun and 90° for an edge-on panel.
 
-Choose a scenario and route, then advance the mission with the main action button. Mission readouts show activated stages. Within a modeled mission, the comparison, ledger and exports describe the complete chain for the current inputs. Changing a scenario or route resets mission progress; changing a control updates the current calculation immediately.
+Choose a scenario and route, then advance the mission with the main action button. Mission readouts show activated stages. Within a modeled mission, the comparison, ledger and exports describe the complete chain for the current inputs. Changing routes restarts the mission steps and keeps the same inputs for comparison. Selecting a different modeled scenario or pressing Reset restores that scenario’s defaults. The exported mission reports include the collector calculation and both routes over the selected orbital span.
 
 ## Development and checks
 

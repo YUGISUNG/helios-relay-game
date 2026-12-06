@@ -6,9 +6,9 @@ Validation covers the software's arithmetic, integration and browser behavior. I
 
 | Check | Result |
 |---|---|
-| Node model tests | 17 passed |
+| Node model and route availability tests | 24 passed |
 | Recovered Python tests | 22 passed |
-| Edge browser integration tests | 24 passed |
+| Edge browser integration tests | 31 passed |
 | Static build | Completed; packaged app served successfully under `/dist/` |
 | Normal-run browser console and asset requests | No errors in the full-mission test |
 | Source whitespace check | Passed for project code; upstream vendor formatting and recovered Markdown hard breaks excluded |
@@ -26,6 +26,10 @@ The orbit renderer check follows the two spacecraft on the direct route and all 
 The solar visibility checks include the apparent direct crossing on April 29, 2027, an alignment with both stations on the same side of the Sun, and a blocked hop on each of the direct and Venus routes. During an interruption, the station table, grid chart and control readouts must agree. The checks also confirm power returns when the path clears.
 
 The playback checks change every control while the timeline is paused, compare the MW at each stop with the model at the selected date, and change the route without losing the date. They also cover moving a slider during playback, pausing in a hidden tab, replaying from the end, and using the controls with the orbit window minimized on a phone-sized screen.
+
+The collector checks cover the inferred reference area, zero area, independent changes to final-link capture, and electrical output at Earth and Mercury under matching assumptions. Browser checks follow custom area and capture values through a route change, an export, and a visit to the present-day technology view.
+
+The period tests integrate sunlight over the open portions of a route, including a brief obstruction between hourly samples and an interval when both Venus hops are blocked. The five-year browser check compares both displayed route rows against the downloaded JSON. A zero-power input leaves the calculated times of solar blockage intact.
 
 ## Observed issues resolved
 

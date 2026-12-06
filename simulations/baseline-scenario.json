@@ -36,7 +36,7 @@
     {
       "id": "power",
       "basis": "hypothetical",
-      "statement": "1800 MW is incident solar power on the face-on collector reference area; no area or mission feasibility is implied."
+      "statement": "The default 1800 MW sizes an assumed face-on collecting area at Mercury. Actual cell coverage, panel layout and operating temperature remain unknown."
     },
     {
       "id": "angle",

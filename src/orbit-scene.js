@@ -107,7 +107,7 @@ export function mercurySunDistanceAU(timestampMs) {
   return orbitAt(planets[0], (timestampMs - EPOCH) / DAY).distance;
 }
 
-function sunBlocksLink(a, b) {
+function squaredSolarClearance(a, b) {
   const dx = b.x - a.x,
     dy = b.y - a.y,
     dz = b.z - a.z;
@@ -120,23 +120,26 @@ function sunBlocksLink(a, b) {
   const x = a.x + t * dx,
     y = a.y + t * dy,
     z = a.z + t * dz;
-  return x * x + y * y + z * z <= SUN_RADIUS_AU * SUN_RADIUS_AU;
+  return x * x + y * y + z * z - SUN_RADIUS_AU * SUN_RADIUS_AU;
 }
 
-export function solarLinkState(timestampMs, route) {
+// A signed margin lets the forecast find grazing events between samples using
+// exactly the same segment-to-Sun test as the live spacecraft view.
+export function solarLinkMargins(timestampMs, route) {
   const days = (timestampMs - EPOCH) / DAY;
   const mercury = orbitAt(planets[0], days),
     earth = orbitAt(planets[2], days);
-  if (route !== "venus")
-    return {
-      firstBlocked: sunBlocksLink(mercury, earth),
-      secondBlocked: false,
-    };
+  if (route !== "venus") return [squaredSolarClearance(mercury, earth)];
   const venus = orbitAt(planets[1], days);
-  return {
-    firstBlocked: sunBlocksLink(mercury, venus),
-    secondBlocked: sunBlocksLink(venus, earth),
-  };
+  return [
+    squaredSolarClearance(mercury, venus),
+    squaredSolarClearance(venus, earth),
+  ];
+}
+
+export function solarLinkState(timestampMs, route) {
+  const [first, second = Infinity] = solarLinkMargins(timestampMs, route);
+  return { firstBlocked: first <= 0, secondBlocked: second <= 0 };
 }
 
 function circle(ctx, x, y, radius, fill) {

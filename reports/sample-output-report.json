@@ -3,18 +3,32 @@
   "scenarioName": "Baseline relay network",
   "route": "direct",
   "controls": {
+    "areaM2": 198179.66252913975,
+    "spaceCapture": 0.35,
     "angle": 15,
     "radiator": 80,
     "alignment": 0,
     "frequency": "reference"
   },
   "incidentSolarMW": 1800,
+  "collector": {
+    "areaM2": 198179.66252913975,
+    "referenceAreaM2": 198179.66252913975,
+    "mercuryReferenceAU": 0.38709927,
+    "solarFluxMercuryWm2": 9082.667600845942,
+    "solarFluxEarthWm2": 1361,
+    "faceOnEarthMW": 269.7225207021592,
+    "earthElectricMW": 75.20827868877662,
+    "mercuryElectricMW": 501.90433222773225,
+    "spaceCapture": 0.35,
+    "comparisonBasis": "Same collecting area, tilt, thermal retention and conversion efficiency. Electrical output is at the collector before power conditioning. Actual panel temperatures and cell coverage are unknown."
+  },
   "capturedMW": 1738.6664873203229,
   "receivedMW": 53.40262094903071,
   "deliveredMW": 12.711532669739677,
   "totalLossMW": 1787.2884673302601,
   "efficiencyPercent": 0.706196259429982,
-  "efficiencyDenominator": "Incident solar power on the face-on reference area (MW)",
+  "efficiencyDenominator": "Incident solar power on the selected collecting area facing the Sun (MW)",
   "stages": [
     {
       "id": "collectionGap",
@@ -129,7 +143,7 @@
     {
       "id": "power",
       "basis": "hypothetical",
-      "statement": "1800 MW is incident solar power on the face-on collector reference area; no area or mission feasibility is implied."
+      "statement": "The default 1800 MW sizes an assumed face-on collecting area at Mercury. Actual cell coverage, panel layout and operating temperature remain unknown."
     },
     {
       "id": "angle",
@@ -190,7 +204,7 @@
       {
         "id": "power",
         "basis": "hypothetical",
-        "statement": "1800 MW is incident solar power on the face-on collector reference area; no area or mission feasibility is implied."
+        "statement": "The default 1800 MW sizes an assumed face-on collecting area at Mercury. Actual cell coverage, panel layout and operating temperature remain unknown."
       },
       {
         "id": "angle",
@@ -246,11 +260,21 @@
       "title": "PVsyst documentation: Cosine Effect",
       "url": "https://www.pvsyst.com/help/project-design/shadings/backtracking-strategy/cosine-effect.html",
       "scope": "Supports the projected-area relationship only; no support for numerical conversion efficiencies."
+    },
+    {
+      "title": "NASA Goddard · Solar irradiance",
+      "url": "https://earth.gsfc.nasa.gov/climate/projects/solar-irradiance/science",
+      "scope": "Reference sunlight at Earth's distance, rounded to 1,361 W/m²."
+    },
+    {
+      "title": "NASA/JPL · Approximate positions of the planets, Table 1",
+      "url": "https://ssd.jpl.nasa.gov/planets/approx_pos.html",
+      "scope": "Mercury reference distance of 0.38709927 AU used for the inverse-square comparison."
     }
   ],
   "limitations": [
-    "Steady-state power budget in MW; no time-integrated energy or orbital propagation.",
-    "All numerical stage efficiencies are hypothetical. Conservation tests establish arithmetic consistency only.",
+    "The stage ledger reports instantaneous power at the reference distance. Orbit playback and period estimates use separate time samples.",
+    "Mission conversion and transmission efficiencies are assumptions. The collector comparison uses the same thermal retention at both locations and does not predict equipment temperature.",
     "No diffraction, pointing dynamics, eclipses, atmospheric weather, thermal balance, structural design, or cost validation.",
     "Spacecraft and Earth are illustrative and not to scale. The Earth inspection backdrop does not relocate the Mercury collector."
   ],

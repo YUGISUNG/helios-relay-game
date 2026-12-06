@@ -17,7 +17,19 @@ Route: Sun → Mercury → Earth → Ground
 | Total losses | 1787.288467 MW |
 | End-to-end efficiency | 0.706196% |
 
-Denominator: Incident solar power on the face-on reference area (MW).
+Denominator: Incident solar power on the selected collecting area facing the Sun (MW).
+
+## Collector comparison
+
+The selected collecting area is 198179.66252913975 m². The scenario reference is 198179.7 m².
+
+A face-on collector receives 1361 W/m² near Earth (1 AU), 9082.7 W/m² at the Mercury reference distance (0.38709927 AU). Sunlight in MW = area × flux ÷ 1,000,000.
+
+The collector produces a modeled 75.208279 MW near Earth and 501.904332 MW near Mercury.
+
+Same collecting area, tilt, thermal retention and conversion efficiency. Electrical output is at the collector before power conditioning. Actual panel temperatures and cell coverage are unknown.
+
+The final optical link assumes a capture fraction of 35.000%. Actual grid delivery remains unknown.
 
 ## Stage ledger
 
@@ -78,7 +90,7 @@ Denominator: Incident solar power on the face-on reference area (MW).
       {
         "id": "power",
         "basis": "hypothetical",
-        "statement": "1800 MW is incident solar power on the face-on collector reference area; no area or mission feasibility is implied."
+        "statement": "The default 1800 MW sizes an assumed face-on collecting area at Mercury. Actual cell coverage, panel layout and operating temperature remain unknown."
       },
       {
         "id": "angle",
@@ -120,6 +132,8 @@ Denominator: Incident solar power on the face-on reference area (MW).
     ]
   },
   "controls": {
+    "areaM2": 198179.66252913975,
+    "spaceCapture": 0.35,
     "angle": 15,
     "radiator": 80,
     "alignment": 0,
@@ -135,8 +149,8 @@ The configured fractions retain 0.706196% of incident power. This result describ
 
 ## Limitations
 
-- Steady-state power budget in MW; no time-integrated energy or orbital propagation.
-- All numerical stage efficiencies are hypothetical. Conservation tests establish arithmetic consistency only.
+- The stage ledger reports instantaneous power at the reference distance. Orbit playback and period estimates use separate time samples.
+- Mission conversion and transmission efficiencies are assumptions. The collector comparison uses the same thermal retention at both locations and does not predict equipment temperature.
 - No diffraction, pointing dynamics, eclipses, atmospheric weather, thermal balance, structural design, or cost validation.
 - Spacecraft and Earth are illustrative and not to scale. The Earth inspection backdrop does not relocate the Mercury collector.
 
@@ -145,5 +159,7 @@ The configured fractions retain 0.706196% of incident power. This result describ
 - [NASA OTPS: Space-Based Solar Power (2024)](https://www.nasa.gov/organizations/otps/space-based-solar-power-report/): System-level challenges and research context; does not validate these coefficients.
 - [Caltech: Space Solar Power Demonstrator (2023)](https://www.caltech.edu/about/news/in-a-first-caltechs-space-solar-power-demonstrator-wirelessly-transmits-power-in-space): Experimental wireless transfer precedent; not evidence for interplanetary delivery.
 - [PVsyst documentation: Cosine Effect](https://www.pvsyst.com/help/project-design/shadings/backtracking-strategy/cosine-effect.html): Supports the projected-area relationship only; no support for numerical conversion efficiencies.
+- [NASA Goddard · Solar irradiance](https://earth.gsfc.nasa.gov/climate/projects/solar-irradiance/science): Reference sunlight at Earth's distance, rounded to 1,361 W/m².
+- [NASA/JPL · Approximate positions of the planets, Table 1](https://ssd.jpl.nasa.gov/planets/approx_pos.html): Mercury reference distance of 0.38709927 AU used for the inverse-square comparison.
 
 Conceptual simulation only. Results do not demonstrate physical feasibility or validated hardware performance.

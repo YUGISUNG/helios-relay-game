@@ -154,3 +154,69 @@ test("Recovered Python calculator agrees with shared conversion chain", () => {
     near(p, r.deliveredMW);
   }
 });
+
+test("Reference area reproduces the original input and both routes scale with collector size", () => {
+  const s = load("baseline");
+  for (const route of ["direct", "venus"]) {
+    const ref = simulate(s, { route });
+    const { areaM2, referenceAreaM2 } = ref.collector;
+    near(areaM2, 198179.66252913975);
+    assert.equal(areaM2, referenceAreaM2);
+    assert.equal(ref.incidentSolarMW, 1800);
+    assert.deepEqual(ref, simulate(s, { route, areaM2, spaceCapture: 0.35 }));
+    const half = simulate(s, { route, areaM2: areaM2 / 2 });
+    near(half.incidentSolarMW, 900);
+    near(half.deliveredMW, ref.deliveredMW / 2);
+    near(half.totalLossMW + half.deliveredMW, half.incidentSolarMW);
+    near(ref.efficiencyPercent, half.efficiencyPercent);
+    const empty = simulate(s, { route, areaM2: 0 });
+    assert.equal(empty.incidentSolarMW, 0);
+    assert.equal(empty.deliveredMW, 0);
+    assert.equal(empty.efficiencyPercent, 0);
+  }
+});
+
+test("Equal-area Earth comparison holds collection settings constant and stops at DC output", () => {
+  const s = load("baseline");
+  const c = { areaM2: 1000, angle: 60, radiator: 100 };
+  const r = simulate(s, c);
+  near(r.collector.faceOnEarthMW, 1.361);
+  near(r.collector.earthElectricMW, 1.361 * 0.5 * 0.93 * 0.32);
+  near(r.incidentSolarMW, r.collector.faceOnEarthMW / 0.38709927 ** 2);
+  near(
+    r.collector.mercuryElectricMW,
+    r.collector.earthElectricMW / 0.38709927 ** 2,
+  );
+  near(
+    r.collector.mercuryElectricMW,
+    r.stages.find((stage) => stage.id === "solarToElectric").outputMW,
+  );
+  assert.equal(simulate(s, { ...c, angle: 90 }).collector.earthElectricMW, 0);
+});
+
+test("Final capture changes only the downstream chain and survives export and replay", () => {
+  const s = load("baseline");
+  for (const route of ["direct", "venus"]) {
+    const ref = simulate(s, { route, areaM2: 7000 });
+    const reduced = simulate(s, { route, areaM2: 7000, spaceCapture: 0.035 });
+    near(reduced.collector.mercuryElectricMW, ref.collector.mercuryElectricMW);
+    near(reduced.deliveredMW, ref.deliveredMW / 10);
+    assert.equal(simulate(s, { route, spaceCapture: 0 }).deliveredMW, 0);
+    const saved = JSON.parse(JSON.stringify(reduced));
+    assert.deepEqual(reduced, simulate(saved.scenarioInputs, saved.controls));
+    const md = reportMarkdown(reduced);
+    assert.ok(md.includes("7000 m²"));
+    assert.ok(md.includes("3.500%"));
+    assert.ok(md.includes("Actual grid delivery remains unknown"));
+    assert.ok(md.includes("https://earth.gsfc.nasa.gov/"));
+  }
+});
+test("Collector inputs reject invalid numbers and accept zero", () => {
+  const s = load("baseline");
+  for (const areaM2 of [null, -1, Infinity, NaN, 1e15, "10"])
+    assert.throws(() => simulate(s, { areaM2 }), RangeError);
+  for (const spaceCapture of [null, -1, Infinity, NaN, 1.5, "0.35"])
+    assert.throws(() => simulate(s, { spaceCapture }), RangeError);
+  s.incidentSolarMW = 0;
+  near(simulate(s, { areaM2: 100 }).incidentSolarMW, 0.9082667600845942);
+});

@@ -1,3 +1,5 @@
+import { createMissionReview } from "./src/mission-review.js";
+import { availabilityMarkdown } from "./src/route-availability.js";
 import { createOrbitPlayer } from "./src/orbit-player.js";
 import {
   evidenceMarkdown,
@@ -81,7 +83,7 @@ const els = {
   metricOutput: document.querySelector("#metric-output"),
 };
 
-let BASE_SOLAR_MW = 1800;
+let missionReview;
 let CONFIG = null;
 const scenarioSelect = document.getElementById("scenario-select");
 const technologyView = document.getElementById("technology-view");
@@ -225,14 +227,16 @@ async function init() {
     ? scenarioId
     : "baseline";
   CONFIG = scenarios[scenarioSelect.value];
-  BASE_SOLAR_MW = CONFIG.incidentSolarMW;
   state.controls = { ...CONFIG.controls };
   const requestedRoute = params.get("route");
   state.route = ["direct", "venus"].includes(requestedRoute)
     ? requestedRoute
     : CONFIG.route;
   setupWorkspace();
-  initHelp(() => CONFIG);
+  initHelp(
+    () => CONFIG,
+    () => fullResult?.collector,
+  );
 
   els.objectiveList.innerHTML = steps
     .map(
@@ -243,7 +247,7 @@ async function init() {
 
   els.primaryAction.addEventListener("click", completeCurrentStep);
   els.backAction.addEventListener("click", goBack);
-  els.resetAction.addEventListener("click", resetMission);
+  els.resetAction.addEventListener("click", () => resetMission());
   computeMetrics();
   render();
   if (scenarioId === "technology") {
@@ -252,8 +256,11 @@ async function init() {
       technologyPreset = requested;
     scenarioSelect.value = "technology";
     selectScenario();
-  } else if (params.get("orbits") === "1") {
-    document.getElementById("orbit-open").click();
+  } else {
+    if (location.hash === "#review-collector")
+      document.getElementById("review-collector").open = true;
+    if (params.get("orbits") === "1")
+      document.getElementById("orbit-open").click();
   }
 }
 
@@ -285,10 +292,10 @@ function goBack() {
   render();
 }
 
-function resetMission() {
+function resetMission(controls = CONFIG.controls) {
   state.step = 0;
   state.completed = new Set();
-  state.controls = { ...CONFIG.controls };
+  state.controls = { ...controls };
   state.feedback = "";
   state.reviewOpen = false;
   syncInputs();
@@ -405,7 +412,7 @@ function renderReview() {
   const rows = lossRows();
   const maxLoss = Math.max(...rows.map((row) => row.loss), 1);
   const dominant = rows.reduce((a, b) => (b.loss > a.loss ? b : a), rows[0]);
-  els.reviewCallout.textContent = `${dominant.label} accounts for the largest single loss (${formatPower(dominant.loss)} of ${formatPower(BASE_SOLAR_MW)} incident solar power). See docs/mathematical-model.md for the current model and its limits.`;
+  els.reviewCallout.textContent = `${dominant.label} accounts for the largest single loss (${formatPower(dominant.loss)} of ${formatPower(fullResult.incidentSolarMW)} incident solar power). See docs/mathematical-model.md for the current model and its limits.`;
   els.lossList.innerHTML = rows
     .map((row) => {
       const pct = Math.round((row.loss / maxLoss) * 100);
@@ -438,7 +445,7 @@ function computeMetrics() {
     rectenna: at("rectenna", "rectenna"),
     delivered: at("deliver", "gridHandoff"),
     integrity: state.completed.has("laser")
-      ? CONFIG.efficiencies.spaceCapture * alignmentScore()
+      ? fullResult.collector.spaceCapture * alignmentScore()
       : 0,
     efficiency: state.completed.has("deliver")
       ? fullResult.efficiencyPercent
@@ -589,7 +596,6 @@ function selectScenario() {
   if (!evidence) {
     if (CONFIG !== scenarios[selected]) {
       CONFIG = scenarios[selected];
-      BASE_SOLAR_MW = CONFIG.incidentSolarMW;
       resetMission();
     }
     if (leavingEvidence && reopenOrbit) {
@@ -609,6 +615,32 @@ function currentReport() {
 }
 
 function setupWorkspace() {
+  function changeControl(key, value) {
+    state.controls[key] = value;
+    computeMetrics();
+    render();
+  }
+  missionReview = createMissionReview(
+    document.getElementById("mission-review"),
+    {
+      onArea: (area) => changeControl("areaM2", area),
+      onCapture: (fraction) => changeControl("spaceCapture", fraction),
+      onTechnology() {
+        scenarioSelect.value = "technology";
+        selectScenario();
+        document.getElementById("technology-preset-select").focus();
+      },
+      onOrbits() {
+        if (document.getElementById("orbit-panel").hidden)
+          document.getElementById("orbit-open").click();
+        if (document.getElementById("orbit-body").hidden)
+          document.getElementById("orbit-fold").click();
+        const availability = document.getElementById("orbit-availability");
+        availability.open = true;
+        availability.querySelector("summary").focus();
+      },
+    },
+  );
   syncInputs();
   for (const [id, key] of [
     ["array-angle", "angle"],
@@ -617,10 +649,10 @@ function setupWorkspace() {
     ["downlink-mode", "frequency"],
   ]) {
     document.getElementById(id).addEventListener("input", (event) => {
-      state.controls[key] =
-        key === "frequency" ? event.target.value : Number(event.target.value);
-      computeMetrics();
-      render();
+      changeControl(
+        key,
+        key === "frequency" ? event.target.value : Number(event.target.value),
+      );
     });
   }
   scenarioSelect.addEventListener("change", selectScenario);
@@ -628,7 +660,7 @@ function setupWorkspace() {
     .querySelector("#route-select")
     .addEventListener("change", (event) => {
       state.route = event.target.value;
-      resetMission();
+      resetMission(state.controls);
     });
   networkMap = createNetworkMap(canvas);
   orbitPlayer = createOrbitPlayer((factor, blocked = "") => {
@@ -695,11 +727,19 @@ function setupWorkspace() {
   });
   for (const kind of ["md", "json"])
     document.querySelector(`#export-${kind}`).addEventListener("click", () => {
-      const report = currentReport();
-      const evidence = report.mode === "technology-evidence";
-      const markdown = evidence ? evidenceMarkdown : reportMarkdown;
-      const text =
-        kind === "md" ? markdown(report) : JSON.stringify(report, null, 2);
+      const current = currentReport();
+      const evidence = current.mode === "technology-evidence";
+      const report = evidence
+        ? current
+        : { ...current, routeAvailability: orbitPlayer.availability() };
+      let text;
+      if (kind === "json") text = JSON.stringify(report, null, 2);
+      else if (evidence) text = evidenceMarkdown(report);
+      else
+        text =
+          reportMarkdown(report) +
+          "\n" +
+          availabilityMarkdown(report.routeAvailability);
       const url = URL.createObjectURL(
         new Blob([text], {
           type: kind === "md" ? "text/markdown" : "application/json",
@@ -786,7 +826,13 @@ function renderControlEffects() {
 
 function renderWorkspace() {
   if (!fullResult) return;
-  orbitPlayer.update(fullResult, defaultGridPower());
+  missionReview.update(fullResult);
+  const otherRoute = state.route === "direct" ? "venus" : "direct";
+  const alternate = simulate(CONFIG, { ...state.controls, route: otherRoute });
+  orbitPlayer.update(fullResult, defaultGridPower(), {
+    [state.route]: fullResult.deliveredMW,
+    [otherRoute]: alternate.deliveredMW,
+  });
   renderControlEffects();
   const f = (n) => n.toFixed(3);
   document
@@ -818,8 +864,12 @@ function renderWorkspace() {
     escapeHTML(
       JSON.stringify(
         {
-          incidentSolarMW: CONFIG.incidentSolarMW,
-          efficiencies: CONFIG.efficiencies,
+          incidentSolarMW: fullResult.incidentSolarMW,
+          collectorAreaM2: fullResult.collector.areaM2,
+          efficiencies: {
+            ...CONFIG.efficiencies,
+            spaceCapture: fullResult.collector.spaceCapture,
+          },
           downlinkModes: CONFIG.downlinkModes,
         },
         null,

@@ -14,6 +14,12 @@ The power preview treats the collector as following Mercury. Incoming sunlight c
 
 When the Sun blocks a hop, the simulator pauses that transmission. Helios can still collect sunlight. If the Venus relay can receive light but its path to Gaia is blocked, the relay still shows the light it receives. The grid reads zero until the full route clears. This preview omits storage, transmission delays, and eclipses of the spacecraft by their own planets.
 
+## Comparing delivery over one to five years
+
+Open **Compare route availability** in the collector review, or expand **Compare grid delivery over the selected years** in playback. Both routes use the same collector, settings and dates. Average MW includes interruptions. Total MWh adds the delivered energy across the period. The longest blockage measures time inside the selected dates when the Sun obstructs at least one hop. A zero-output setting can bring delivered energy to zero even while a path is clear.
+
+The simulator checks each hop hourly and refines close passes around the solar limb. It integrates the daily sunlight curve over the intervals when the whole route is open. The one-second numerical refinement describes the calculation's resolution. Actual blackout times depend on the spacecraft orbits and other operating conditions. The estimate excludes storage, maintenance, weather, local eclipses and ground-station visibility. The downloadable reports include the period and both routes.
+
 ## Comparing the routes during an outage
 
 Choose a route under **Architecture**. Playback follows it until you select another. At noon UTC on May 7, 2033, the baseline direct route delivers **0 MW** while the Sun blocks Gaia. Select **Relay · via Venus** at the same time to see **2.849 MW** reach the grid via the relay. [Compare the routes at this date](http://127.0.0.1:8765/?route=direct&orbits=1&at=2033-05-07T12:00Z#view-network)

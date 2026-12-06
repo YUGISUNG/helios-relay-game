@@ -33,7 +33,7 @@ function addSettingButtons() {
   }
 }
 
-export function initHelp(getScenario) {
+export function initHelp(getScenario, getCollector) {
   addSettingButtons();
   // Stable description IDs work before a screen reader focuses any control,
   // including ledger rows regenerated when simulation inputs change.
@@ -164,6 +164,15 @@ export function initHelp(getScenario) {
           Math.round(getScenario().downlinkModes[mode.value] * 100) +
           "% of Gaia’s electrical input into microwaves."
         : "";
+    if (key === "collector") {
+      const collector = getCollector?.();
+      if (collector) {
+        const area = collector.areaM2.toLocaleString("en-US", {
+          maximumSignificantDigits: 4,
+        });
+        detail.textContent = `Assumed collecting area: about ${area} m² facing the Sun. Open the collector calculation above the map to change the area and compare it near Earth and Mercury.`;
+      }
+    }
     detail.hidden = !detail.textContent;
     if (target !== anchor) {
       restoreDescription();

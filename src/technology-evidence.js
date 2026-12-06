@@ -68,7 +68,7 @@ export const TECHNOLOGY_PRESETS = [
         label: "Sunlight intercepted at Mercury",
         value: "Unknown",
         detail:
-          "The baseline assumes 1,800 MW of sunlight with the collector facing the Sun. The amount Helios would intercept depends on its actual panel area and angle.",
+          "The modeled mission starts with about 198,180 m² facing the Sun at Mercury’s reference distance. Actual collection depends on the deployed area, angle and distance. The cell-area calculator here uses laboratory light conditions.",
       },
       rating,
       {

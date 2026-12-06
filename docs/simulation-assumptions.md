@@ -6,14 +6,14 @@ The three active files are `baseline-scenario.json`, `failure-scenario.json` and
 |---|---|
 | Cosine projected-area relationship | Supported modeling principle; ignores shadows, cell temperature and reflectance |
 | Multiplication of retention fractions | Power accounting identity |
-| Incident input of 1,800 MW | Hypothetical normalization; no demonstrated collector or implied physical area |
+| Incident input of 1,800 MW | Assumed face-on input at Mercury’s reference distance, equivalent to about 198,180 m² of collecting area. The deployed hardware and active cell coverage are unknown. |
 | Every conversion and capture fraction | Hypothetical; no independently validated coefficients |
 | Thermal and alignment controls | Abstract sensitivity proxies |
 | Spacecraft materials, Earth backdrop, scale and camera | Illustrative visualization |
 | NASA Earth surface texture | Observational imagery; historical composite, not live weather |
 | Python circular orbits and routing | Separate research approximation, not coupled to browser power coefficients |
 
-The baseline uses 15° incidence, radiator setting 80, zero alignment offset and reference microwave conversion. Comparison bars use the same current controls and route across all three scenarios, so their differences arise from the scenario fractions. Switching a scenario loads its defaults and resets the tutorial.
+The baseline uses 15° incidence, radiator setting 80, zero alignment offset and reference microwave conversion. Comparison bars use the same current controls and route across all three scenarios. Each uses its own final-link capture assumption until the user enters an override, which then applies to all three. Switching a scenario loads its defaults and resets the tutorial.
 
 The degraded case lowers Earth capture, receiver conversion and downlink capture. The improved case raises solar conversion, optical conversion, Earth capture, receiver conversion and ground-link capture. Neither is an observed operating condition or technology forecast.
 

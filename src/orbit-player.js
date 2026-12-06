@@ -1,9 +1,10 @@
+import { drawOrbitScene, solarLinkState } from "./orbit-scene.js";
+
 import {
-  drawOrbitScene,
-  mercurySunDistanceAU,
-  solarLinkState,
-  MERCURY_REFERENCE_AU,
-} from "./orbit-scene.js";
+  forecastRoute,
+  periodReport,
+  sunlightScale,
+} from "./route-availability.js";
 
 const DAY = 86_400_000;
 const CHART_WIDTH = 300;
@@ -66,6 +67,18 @@ const panelMarkup = `
         <thead><tr><th scope="col">Station</th><th scope="col">Received</th><th scope="col">Sent on</th></tr></thead>
         <tbody></tbody>
       </table>
+      <details id="orbit-availability" class="orbit-key">
+        <summary>Compare grid delivery over the selected years</summary>
+        <p id="orbit-availability-period"></p>
+        <table class="orbit-power" id="orbit-availability-table">
+          <caption>Estimated grid delivery</caption>
+          <thead><tr><th scope="col">Route</th><th scope="col">Average MW</th><th scope="col">Total MWh</th><th scope="col">Longest block</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <p id="orbit-availability-times"></p>
+        <p>Average MW includes the time the Sun blocks a link. Total MWh adds up the electricity delivered throughout the span.</p>
+        <p id="orbit-availability-method"></p>
+      </details>
       <details class="orbit-key">
         <summary>What do the MW readings mean?</summary>
         <p>Helios takes in sunlight and sends laser light. The Venus relay receives and sends laser light. Gaia receives laser light and sends microwaves. The ground station receives microwaves and supplies electricity to the grid.</p>
@@ -74,10 +87,6 @@ const panelMarkup = `
       <p class="orbit-assumptions">Power varies with sunlight at Mercury. A transmitter pauses when the Sun blocks its link. The preview uses the planets’ positions to check each path.</p>
     </div>
   </div>`;
-
-function sunlightScale(timestamp) {
-  return (MERCURY_REFERENCE_AU / mercurySunDistanceAU(timestamp)) ** 2;
-}
 
 function playbackStart() {
   const at = new URLSearchParams(window.location.search).get("at") ?? "";
@@ -122,39 +131,6 @@ function obstructionMessage(route, state) {
   return "The Sun blocks " + hop + ". Grid delivery pauses.";
 }
 
-function blockedAt(start, day, route) {
-  return routeIsBlocked(solarLinkState(start + day * DAY, route));
-}
-
-// Hourly samples bracket an outage edge. Bisect so the plot steps down at
-// the modeled transition rather than sloping across six or twelve hours.
-function transitionDay(start, route, left, right, leftBlocked) {
-  while ((right - left) * DAY > 1) {
-    const midpoint = (left + right) / 2;
-    if (blockedAt(start, midpoint, route) === leftBlocked) left = midpoint;
-    else right = midpoint;
-  }
-  return (left + right) / 2;
-}
-
-function forecastOutages(start, endDay, route) {
-  const outages = [];
-  let begin = blockedAt(start, 0, route) ? 0 : null;
-  for (let hour = 1; hour <= 24 * endDay; hour++) {
-    const day = hour / 24;
-    const blocked = blockedAt(start, day, route);
-    if (blocked === (begin !== null)) continue;
-    const edge = transitionDay(start, route, (hour - 1) / 24, day, !blocked);
-    if (blocked) begin = edge;
-    else {
-      outages.push([begin, edge]);
-      begin = null;
-    }
-  }
-  if (begin !== null) outages.push([begin, endDay]);
-  return outages;
-}
-
 function row(label, incoming, outgoing) {
   return `<tr><th scope="row">${label}</th><td data-orbit-stage="${incoming}"></td><td data-orbit-stage="${outgoing}"></td></tr>`;
 }
@@ -190,7 +166,9 @@ export function createOrbitPlayer(onPreviewScale = () => {}) {
   const initialDate = playbackStart();
   const start = initialDate.getTime();
   const forecastCache = new Map();
-  let forecast;
+  let forecast, routePowers;
+  const availabilityPanel = find("availability");
+  const availabilityRows = find("availability-table").tBodies[0];
   let days = 0,
     endDay = 0,
     transfer = null,
@@ -214,22 +192,65 @@ export function createOrbitPlayer(onPreviewScale = () => {}) {
     days = Math.min(days, endDay);
   }
 
+  function forecastFor(route) {
+    const key = route + "/" + endDay;
+    if (!forecastCache.has(key))
+      forecastCache.set(key, forecastRoute(start, endDay, route));
+    return forecastCache.get(key);
+  }
+
   function prepareForecast() {
-    const key = transfer.route + "/" + endDay;
-    if (forecast?.key === key) return;
-    forecast = forecastCache.get(key);
-    if (!forecast) {
-      const sunlight = Array.from({ length: endDay + 1 }, (_, i) =>
-        sunlightScale(start + i * DAY),
-      );
-      forecast = {
-        key,
-        sunlight,
-        outages: forecastOutages(start, endDay, transfer.route),
-      };
-      forecastCache.set(key, forecast);
-    }
+    const selected = forecastFor(transfer.route);
+    if (forecast === selected) return;
+    forecast = selected;
     buildChartShape();
+  }
+
+  function availability() {
+    if (!routePowers) return null;
+    const forecasts = {
+      direct: forecastFor("direct"),
+      venus: forecastFor("venus"),
+    };
+    return periodReport(start, endDay, forecasts, routePowers);
+  }
+
+  function renderAvailability() {
+    if (!availabilityPanel.open || panel.hidden) return;
+    const report = availability();
+    if (!report) return;
+    const utc = (value) => value.slice(0, 16).replace("T", " ");
+    find("availability-period").textContent =
+      utc(report.startUTC) + " to " + utc(report.endUTC) + " UTC";
+    const events = [];
+    availabilityRows.replaceChildren();
+    for (const [route, values] of Object.entries(report.routes)) {
+      const label = route === "direct" ? "Direct" : "Via Venus";
+      const gap = values.longestSolarBlockage;
+      const tr = availabilityRows.insertRow();
+      tr.dataset.route = route;
+      const th = document.createElement("th");
+      th.scope = "row";
+      th.textContent = label;
+      tr.append(th);
+      tr.insertCell().textContent = mwLabel.format(values.averageGridMW);
+      tr.insertCell().textContent = mwLabel.format(values.totalMWh);
+      tr.insertCell().textContent = gap.startUTC
+        ? mwLabel.format(gap.durationHours) + " h"
+        : "None";
+      if (gap.startUTC)
+        events.push(
+          label +
+            " longest blockage within this span ran from " +
+            utc(gap.startUTC) +
+            " to " +
+            utc(gap.endUTC) +
+            " UTC.",
+        );
+    }
+    find("availability-times").textContent = events.join(" ");
+    find("availability-method").textContent =
+      report.method + " " + report.assumptions;
   }
 
   function buildChartShape() {
@@ -261,24 +282,6 @@ export function createOrbitPlayer(onPreviewScale = () => {}) {
     delete line.dataset.flat;
     delete referenceLine.dataset.flat;
     area.setAttribute("d", chartShape + " V31 H0 Z");
-  }
-
-  function includeObservedOutage() {
-    // A grazing event can fit between two hourly samples. If the selected
-    // instant catches one, bracket it from the neighboring clear samples.
-    if (forecast.outages.some(([begin, end]) => days >= begin && days <= end))
-      return;
-    const left = Math.floor(days * 24) / 24,
-      right = Math.ceil(days * 24) / 24;
-    const begin = blockedAt(start, left, transfer.route)
-      ? left
-      : transitionDay(start, transfer.route, left, days, false);
-    const end = blockedAt(start, right, transfer.route)
-      ? right
-      : transitionDay(start, transfer.route, days, right, true);
-    forecast.outages.push([begin, end]);
-    buildChartShape();
-    drawTrace();
   }
 
   function drawTrace() {
@@ -355,7 +358,6 @@ export function createOrbitPlayer(onPreviewScale = () => {}) {
     const factor = sunlightScale(timestamp);
     const state = solarLinkState(timestamp, transfer.route);
     const blocked = routeIsBlocked(state);
-    if (blocked) includeObservedOutage();
     const instant = new Date(timestamp);
     date.dateTime = instant.toISOString();
     const dateText =
@@ -455,6 +457,7 @@ export function createOrbitPlayer(onPreviewScale = () => {}) {
     open.setAttribute("aria-expanded", "true");
     close.focus({ preventScroll: true });
     drawTrace();
+    renderAvailability();
     paint();
   });
   close.addEventListener("click", hidePanel);
@@ -484,10 +487,12 @@ export function createOrbitPlayer(onPreviewScale = () => {}) {
     }
     paint();
   });
+  availabilityPanel.addEventListener("toggle", renderAvailability);
   years.addEventListener("change", () => {
     setSpan();
     if (days >= endDay) stop();
     drawTrace();
+    renderAvailability();
     paint();
   });
   time.addEventListener("input", () => {
@@ -510,13 +515,16 @@ export function createOrbitPlayer(onPreviewScale = () => {}) {
   }).observe(scene);
   setSpan();
   return {
-    update(result, scenarioDefaultMW = result.deliveredMW) {
+    availability,
+    update(result, scenarioDefaultMW = result.deliveredMW, comparisonPowers) {
+      routePowers = comparisonPowers;
       defaultGridMW = scenarioDefaultMW;
       const routeChanged = transfer?.route !== result.route;
       transfer = result;
       setTable(result, routeChanged);
       if (!panel.hidden) {
         drawTrace();
+        renderAvailability();
         paint();
       }
     },

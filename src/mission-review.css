@@ -1,0 +1,230 @@
+#mission-review {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+}
+#mission-review h2,
+#mission-review h3,
+#mission-review h4,
+#mission-review p,
+#mission-review dl,
+#mission-review dd {
+  margin: 0;
+}
+#mission-review p,
+#mission-review dt {
+  color: var(--muted);
+}
+#mission-review p {
+  line-height: 1.55;
+  font-size: 0.82rem;
+}
+#mission-review h2 {
+  font-weight: 600;
+  font-size: 1.15rem;
+  line-height: 1.25;
+}
+#mission-review h3 {
+  font-size: 1rem;
+  line-height: 1.3;
+}
+#mission-review h4 {
+  font-size: 0.86rem;
+}
+#mission-review label {
+  display: block;
+  color: var(--text);
+  font-size: 0.82rem;
+}
+#mission-review a {
+  color: var(--cyan);
+  text-underline-offset: 0.18em;
+}
+.review-overview {
+  display: grid;
+  grid-template-columns: minmax(16rem, 1.1fr) minmax(0, 2fr);
+  align-items: center;
+  gap: 1.3rem;
+  padding: 0.85rem 1.1rem;
+}
+#mission-review .review-intro p {
+  max-width: 54ch;
+  margin-top: 0.2rem;
+  font-size: 0.75rem;
+}
+.review-flow,
+.review-compare-results {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.8rem;
+}
+.review-flow > div {
+  padding-inline-start: 0.85rem;
+  border-inline-start: 1px solid var(--line);
+}
+#mission-review .review-flow dt,
+#mission-review .review-compare-results dt {
+  font-size: 0.73rem;
+  line-height: 1.3;
+}
+#mission-review .review-flow dd,
+#mission-review .review-compare-results dd {
+  margin-top: 0.18rem;
+  font-size: clamp(0.9rem, 1.5vw, 1.15rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.review-flow > div:first-child dd {
+  color: var(--sun);
+}
+.review-flow > div:last-child dd {
+  color: var(--cyan);
+}
+.review-disclosure {
+  border-top: 1px solid var(--line);
+}
+.review-disclosure > summary,
+.review-notes > summary {
+  padding: 0.65rem 1.1rem;
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 550;
+}
+.review-disclosure > summary::marker,
+.review-notes > summary::marker {
+  color: var(--cyan);
+}
+.review-disclosure > summary small {
+  margin-inline-start: 0.65rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+#mission-review :is(summary, select, input, button, a):focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+.review-body {
+  padding: 0.1rem 1.1rem 1rem;
+}
+.review-inputs,
+.review-milestones {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+.review-inputs > section {
+  min-width: 0;
+}
+.review-inputs label {
+  margin-top: 0.7rem;
+}
+#mission-review .review-number,
+#review-location {
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0.48rem 0.65rem;
+  min-height: 36px;
+  font: inherit;
+  margin: 0.3rem 0;
+  width: min(100%, 19rem);
+}
+#mission-review .review-number {
+  font-variant-numeric: tabular-nums;
+}
+#mission-review .review-inputs p {
+  max-width: 68ch;
+  margin-top: 0.22rem;
+}
+#mission-review .review-error {
+  color: var(--rose);
+}
+.review-comparison {
+  margin: 1rem 0 0.6rem;
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(12rem, 1fr);
+  gap: 0.65rem 1.5rem;
+  align-items: start;
+  background: var(--surface-2);
+  border-radius: 5px;
+  padding: 0.9rem 1rem;
+}
+#mission-review .review-comparison p {
+  margin-top: 0.25rem;
+  max-width: 72ch;
+}
+.review-compare-results {
+  grid-column: 1 / -1;
+}
+.review-notes {
+  border-bottom: 1px solid var(--line);
+}
+.review-notes > summary {
+  padding: 0.7rem 0;
+}
+.review-notes > div {
+  padding-bottom: 0.65rem;
+}
+.review-evidence > div {
+  display: grid;
+  grid-template-columns: 6.7rem 1fr;
+  gap: 0.75rem;
+  margin: 0.45rem 0;
+  font-size: 0.83rem;
+  line-height: 1.5;
+}
+.review-evidence dd {
+  max-width: 100ch;
+}
+#mission-review .review-milestones p {
+  margin-top: 0.3rem;
+}
+.review-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-top: 0.9rem;
+}
+@media (max-width: 800px) {
+  .review-overview {
+    grid-template-columns: 1fr;
+    gap: 0.6rem;
+  }
+  .review-flow > div:first-child {
+    border: 0;
+    padding-inline-start: 0;
+  }
+}
+@media (max-width: 580px) {
+  .review-inputs,
+  .review-milestones,
+  .review-comparison {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .review-comparison {
+    padding: 0.8rem;
+  }
+  .review-flow,
+  .review-compare-results {
+    gap: 0.4rem;
+  }
+  .review-flow > div {
+    padding-inline-start: 0.45rem;
+  }
+  .review-evidence > div {
+    grid-template-columns: 1fr;
+    gap: 0.05rem;
+  }
+  .review-actions button {
+    flex: 1 1 12rem;
+  }
+  .review-disclosure > summary small {
+    display: block;
+    margin: 0.15rem 0 0 1rem;
+  }
+}

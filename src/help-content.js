@@ -3,7 +3,7 @@ export const helpContent = {
   scenario:
     "Choose baseline, higher-loss or improved assumptions for a modeled mission. Present-day technology loads published component ratings and test results. Select your previous mission to return to its settings.",
   architecture:
-    "Choose how Helios sends power to Gaia. The direct route connects the two spacecraft. The Venus route adds a relay spacecraft orbiting Venus. Changing routes restarts the mission.",
+    "Choose how Helios sends power to Gaia. The direct route connects the two spacecraft. The Venus route adds a relay spacecraft orbiting Venus. Switching routes keeps your inputs and restarts the mission steps.",
   incidence:
     "This angle measures how far the panels tilt away from facing the Sun. They collect the most sunlight at 0°, half as much at 60°, and none at 90°.",
   radiator:
@@ -82,7 +82,7 @@ export const helpContent = {
   conceptual:
     "Helios uses assumed efficiencies to explore how losses add up. The results depend on those assumptions and do not establish real-world performance.",
   exportMd:
-    "Download a Markdown report. A mission report lists settings and stage losses. A technology report includes the selected figures, their sources and what remains unknown.",
+    "Download a Markdown report. A mission report lists collector inputs, stage losses and a comparison of both routes over the selected period. A technology report includes the selected figures, their sources and what remains unknown.",
   exportJson:
     "Download this selection as JSON. Missions include full-route calculations. Technology presets include published values, source links and any component calculation.",
   back: "Return to the previous instruction. Stages you have already activated stay active.",
