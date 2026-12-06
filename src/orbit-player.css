@@ -135,23 +135,6 @@
   background: #302519;
   color: #ffdbad;
 }
-#orbit-link-status[data-state="fallback"] {
-  border-color: #d4acd7;
-  background: #251e30;
-  color: #edd5f0;
-}
-.orbit-routing-label {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 7px;
-  margin-bottom: 7px;
-  color: #c2d2d8;
-}
-#orbit-routing {
-  min-width: 0;
-  max-width: 100%;
-}
 #orbit-grid-marker {
   fill: #fff2d2;
   stroke: #19393c;

@@ -1,9 +1,9 @@
 import {
   drawOrbitScene,
   mercurySunDistanceAU,
+  solarLinkState,
   MERCURY_REFERENCE_AU,
 } from "./orbit-scene.js";
-import { selectOrbitRoute } from "./orbit-routing.js";
 
 const DAY = 86_400_000;
 const CHART_WIDTH = 300;
@@ -34,9 +34,6 @@ const panelMarkup = `
     <p id="orbit-map-key"><span class="orbit-map-line" aria-hidden="true"></span>Laser link between spacecraft. Local orbits are enlarged.</p>
     <p id="orbit-link-status" role="status" aria-live="polite" aria-atomic="true"></p>
     <div class="orbit-content">
-      <label class="orbit-routing-label" for="orbit-routing">Routing
-        <select id="orbit-routing"><option value="manual">Manual · selected architecture</option><option value="auto">Automatic · direct, then Venus</option></select>
-      </label>
       <div class="orbit-toolbar">
         <button type="button" id="orbit-play">Play</button>
         <label>Span <select id="orbit-years">
@@ -72,8 +69,7 @@ const panelMarkup = `
       <details class="orbit-key">
         <summary>What do the MW readings mean?</summary>
         <p>Helios takes in sunlight and sends laser light. The Venus relay receives and sends laser light. Gaia receives laser light and sends microwaves. The ground station receives microwaves and supplies electricity to the grid.</p>
-        <p>Automatic routing uses the direct path whenever it is clear. If the Sun blocks that path, both links through Venus must be clear to keep delivering power.</p>
-        <p>The graph samples sunlight daily and checks each hour for path changes. It refines the time of each change it finds. The dot and station readings use the selected time.</p>
+        <p>The graph samples sunlight daily and checks each hour for solar blockages. It refines the start and end of any blockage it finds. The dot and station readings use the selected time.</p>
       </details>
       <p class="orbit-assumptions">Power varies with sunlight at Mercury. A transmitter pauses when the Sun blocks its link. The preview uses the planets’ positions to check each path.</p>
     </div>
@@ -110,52 +106,53 @@ function playbackStart() {
   return today;
 }
 
-function obstructionMessage(choice, automatic) {
-  if (choice.availability !== "outage") return "";
-  const hops = [];
-  if (choice.route === "direct") hops.push("Helios → Gaia");
-  const relay =
-    choice.route === "venus" || automatic ? choice.relayState : null;
-  if (relay?.firstBlocked) hops.push("Helios → Venus relay");
-  if (relay?.secondBlocked) hops.push("Venus relay → Gaia");
-  return "The Sun blocks " + hops.join(" and ") + ". Grid delivery pauses.";
+function routeIsBlocked(state) {
+  return state.firstBlocked || state.secondBlocked;
 }
 
-function availabilityAt(start, day, preference) {
-  return selectOrbitRoute(start + day * DAY, preference).availability;
+function obstructionMessage(route, state) {
+  if (!routeIsBlocked(state)) return "";
+  let hop = "Helios → Gaia";
+  if (route === "venus") {
+    if (state.firstBlocked && state.secondBlocked)
+      hop = "both Helios → Venus relay and Venus relay → Gaia";
+    else
+      hop = state.firstBlocked ? "Helios → Venus relay" : "Venus relay → Gaia";
+  }
+  return "The Sun blocks " + hop + ". Grid delivery pauses.";
 }
 
-// Find the first instant where delivery differs from the state at the left
-// endpoint, including a switch between two operating routes.
-function transitionDay(start, preference, left, right, leftState) {
+function blockedAt(start, day, route) {
+  return routeIsBlocked(solarLinkState(start + day * DAY, route));
+}
+
+// Hourly samples bracket an outage edge. Bisect so the plot steps down at
+// the modeled transition rather than sloping across six or twelve hours.
+function transitionDay(start, route, left, right, leftBlocked) {
   while ((right - left) * DAY > 1) {
     const midpoint = (left + right) / 2;
-    if (availabilityAt(start, midpoint, preference) === leftState)
-      left = midpoint;
+    if (blockedAt(start, midpoint, route) === leftBlocked) left = midpoint;
     else right = midpoint;
   }
-  return right;
+  return (left + right) / 2;
 }
 
-function forecastTransitions(start, endDay, preference) {
-  let previous = availabilityAt(start, 0, preference);
-  const transitions = [{ day: 0, availability: previous }];
+function forecastOutages(start, endDay, route) {
+  const outages = [];
+  let begin = blockedAt(start, 0, route) ? 0 : null;
   for (let hour = 1; hour <= 24 * endDay; hour++) {
     const day = hour / 24;
-    const observed = availabilityAt(start, day, preference);
-    let left = (hour - 1) / 24;
-    while (observed !== previous) {
-      left = transitionDay(start, preference, left, day, previous);
-      previous = availabilityAt(start, left, preference);
-      transitions.push({ day: left, availability: previous });
+    const blocked = blockedAt(start, day, route);
+    if (blocked === (begin !== null)) continue;
+    const edge = transitionDay(start, route, (hour - 1) / 24, day, !blocked);
+    if (blocked) begin = edge;
+    else {
+      outages.push([begin, edge]);
+      begin = null;
     }
   }
-  return transitions;
-}
-
-function segmentAt(transitions, day) {
-  // Each segment starts an event. A five-year period has few events.
-  return transitions.findLastIndex((segment) => segment.day <= day);
+  if (begin !== null) outages.push([begin, endDay]);
+  return outages;
 }
 
 function row(label, incoming, outgoing) {
@@ -173,7 +170,6 @@ export function createOrbitPlayer(onPreviewScale = () => {}) {
   const find = (id) => panel.querySelector("#orbit-" + id);
   const time = find("time"),
     years = find("years"),
-    routing = find("routing"),
     rate = find("rate");
   const play = find("play"),
     scene = find("scene"),
@@ -186,8 +182,6 @@ export function createOrbitPlayer(onPreviewScale = () => {}) {
     limits = find("limits"),
     linkStatus = find("link-status"),
     gridMarker = find("grid-marker");
-  if (new URLSearchParams(window.location.search).get("routing") === "auto")
-    routing.value = "auto";
   const table = panel.querySelector("tbody");
   const line = panel.querySelector(".orbit-line"),
     referenceLine = panel.querySelector(".orbit-default"),
@@ -204,16 +198,11 @@ export function createOrbitPlayer(onPreviewScale = () => {}) {
   let playing = false,
     frame = 0,
     lastTick = null;
-  let routes = {},
-    tableResult,
-    chartCeiling = 0,
-    previousChart;
+  let minimum = 0,
+    maximum = 0;
 
-  function preferredRoute() {
-    return routing.value === "auto" && routes.direct && routes.venus
-      ? "auto"
-      : transfer.route;
-  }
+  let defaultGridMW = 0,
+    chartShape = "";
 
   function setSpan() {
     const end = new Date(start);
@@ -226,8 +215,7 @@ export function createOrbitPlayer(onPreviewScale = () => {}) {
   }
 
   function prepareForecast() {
-    const preference = preferredRoute();
-    const key = preference + "/" + endDay;
+    const key = transfer.route + "/" + endDay;
     if (forecast?.key === key) return;
     forecast = forecastCache.get(key);
     if (!forecast) {
@@ -236,136 +224,95 @@ export function createOrbitPlayer(onPreviewScale = () => {}) {
       );
       forecast = {
         key,
-        preference,
         sunlight,
-        transitions: forecastTransitions(start, endDay, preference),
+        outages: forecastOutages(start, endDay, transfer.route),
       };
       forecastCache.set(key, forecast);
-      buildChartSamples();
     }
+    buildChartShape();
   }
 
-  function buildChartSamples() {
-    const { sunlight, transitions } = forecast;
+  function buildChartShape() {
+    const { sunlight, outages } = forecast;
     const samples = sunlight.map((factor, day) => [
       day,
-      factor,
-      transitions[segmentAt(transitions, day)].availability,
+      outages.some(([begin, end]) => day >= begin && day <= end) ? 0 : factor,
     ]);
-    for (let i = 1; i < transitions.length; i++) {
-      const { day, availability } = transitions[i];
-      const factor = sunlightScale(start + day * DAY);
-      samples.push(
-        [day, factor, transitions[i - 1].availability],
-        [day, factor, availability],
-      );
+    for (const [begin, end] of outages) {
+      if (begin > 0)
+        samples.push([begin, sunlightScale(start + begin * DAY)], [begin, 0]);
+      if (end < endDay)
+        samples.push([end, 0], [end, sunlightScale(start + end * DAY)]);
     }
     samples.sort(([a], [b]) => a - b);
-    // These expensive date/geometry samples survive both slider drags and
-    // route changes. Only their MW values depend on the current settings.
-    forecast.samples = samples.map(([day, factor, availability]) => ({
-      x: ((CHART_WIDTH * day) / endDay).toFixed(4),
-      factor,
-      availability,
-    }));
-    previousChart = null;
+    const factors = samples.map(([, factor]) => factor);
+    minimum = Math.min(...factors);
+    maximum = Math.max(...factors);
+    chartShape =
+      "M" +
+      samples
+        .map(([day, factor]) => {
+          const x = (CHART_WIDTH * day) / endDay;
+          const y =
+            CHART_HEIGHT - 1 - ((CHART_HEIGHT - 3) * factor) / (maximum || 1);
+          return x.toFixed(4) + "," + y.toFixed(2);
+        })
+        .join(" L");
+    delete line.dataset.flat;
+    delete referenceLine.dataset.flat;
+    area.setAttribute("d", chartShape + " V31 H0 Z");
   }
 
-  function includeObservedTransition(availability) {
-    const transitions = forecast.transitions;
-    const i = segmentAt(transitions, days);
-    const before = transitions[i];
-    if (before.availability === availability) return;
-    // A grazing event may fall entirely between consecutive hourly samples.
-    // If the current instant reveals one, bracket it with nearby known states.
-    const left = Math.max(before.day, Math.floor(days * 24) / 24);
-    const right = Math.min(
-      transitions[i + 1]?.day ?? endDay,
-      Math.ceil(days * 24) / 24,
-    );
-    const added = [];
-    const begin = transitionDay(
-      start,
-      forecast.preference,
-      left,
-      days,
-      before.availability,
-    );
-    added.push({ day: begin, availability });
-    const after = availabilityAt(start, right, forecast.preference);
-    if (after !== availability) {
-      const end = transitionDay(
-        start,
-        forecast.preference,
-        days,
-        right,
-        availability,
-      );
-      added.push({ day: end, availability: after });
-    }
-    transitions.splice(i + 1, 0, ...added);
-    buildChartSamples();
+  function includeObservedOutage() {
+    // A grazing event can fit between two hourly samples. If the selected
+    // instant catches one, bracket it from the neighboring clear samples.
+    if (forecast.outages.some(([begin, end]) => days >= begin && days <= end))
+      return;
+    const left = Math.floor(days * 24) / 24,
+      right = Math.ceil(days * 24) / 24;
+    const begin = blockedAt(start, left, transfer.route)
+      ? left
+      : transitionDay(start, transfer.route, left, days, false);
+    const end = blockedAt(start, right, transfer.route)
+      ? right
+      : transitionDay(start, transfer.route, days, right, true);
+    forecast.outages.push([begin, end]);
+    buildChartShape();
     drawTrace();
   }
 
   function drawTrace() {
     if (!transfer) return;
     prepareForecast();
-    const current = {
-      direct: routes.direct?.result.deliveredMW ?? 0,
-      venus: routes.venus?.result.deliveredMW ?? 0,
-      outage: 0,
+    const grid = transfer.deliveredMW;
+    const ceiling = Math.max(grid, defaultGridMW);
+    // Scale each cached seasonal curve about the same zero-MW baseline.
+    const transform = (power) => {
+      const scale = ceiling ? power / ceiling : 0;
+      return `translate(0 ${(CHART_HEIGHT - 1) * (1 - scale)}) scale(1 ${scale})`;
     };
-    const defaults = {
-      direct: routes.direct?.defaultMW ?? 0,
-      venus: routes.venus?.defaultMW ?? 0,
-      outage: 0,
-    };
-    const signature = [
-      forecast.key,
-      current.direct,
-      current.venus,
-      defaults.direct,
-      defaults.venus,
-    ].join("/");
-    if (signature === previousChart) return;
-    previousChart = signature;
-    const currentMW = forecast.samples.map(
-      ({ factor, availability }) => factor * current[availability],
-    );
-    const defaultMW = forecast.samples.map(
-      ({ factor, availability }) => factor * defaults[availability],
-    );
-    const gridMin = Math.min(...currentMW),
-      gridMax = Math.max(...currentMW);
-    chartCeiling = Math.max(gridMax, ...defaultMW);
-    function pathFor(values) {
-      return (
-        "M" +
-        forecast.samples
-          .map(({ x }, i) => {
-            const fraction = chartCeiling ? values[i] / chartCeiling : 0;
-            return (
-              x +
-              "," +
-              (CHART_HEIGHT - 1 - (CHART_HEIGHT - 3) * fraction).toFixed(2)
-            );
-          })
-          .join(" L")
-      );
+    for (const [path, power] of [
+      [line, grid],
+      [referenceLine, defaultGridMW],
+    ]) {
+      const flat = power === 0;
+      if (path.dataset.flat !== String(flat)) {
+        path.setAttribute("d", flat ? "M0,31 H300" : chartShape);
+        path.dataset.flat = String(flat);
+      }
+      path.setAttribute("transform", flat ? "scale(1 1)" : transform(power));
     }
-    const currentLine = pathFor(currentMW);
-    line.setAttribute("d", currentLine);
-    referenceLine.setAttribute("d", pathFor(defaultMW));
-    area.setAttribute("d", currentLine + " V31 H0 Z");
+    area.setAttribute("transform", transform(grid));
     limits.textContent =
-      mwLabel.format(gridMin) + "–" + mwLabel.format(gridMax) + " MW";
+      mwLabel.format(minimum * grid) +
+      "–" +
+      mwLabel.format(maximum * grid) +
+      " MW";
   }
 
   function setTable(result, routeChanged) {
     const via = result.route === "venus";
     if (routeChanged) {
-      routeName.dataset.route = result.route;
       routeName.textContent = via
         ? "Helios → Venus relay → Gaia"
         : "Helios → Gaia";
@@ -406,16 +353,9 @@ export function createOrbitPlayer(onPreviewScale = () => {}) {
     if (panel.hidden || !transfer) return;
     const timestamp = start + days * DAY;
     const factor = sunlightScale(timestamp);
-    const preference = preferredRoute();
-    const choice = selectOrbitRoute(timestamp, preference);
-    const { state, route, availability, fallback } = choice;
-    const blocked = availability === "outage";
-    const activeResult = routes[route].result;
-    if (activeResult !== tableResult) {
-      setTable(activeResult, routeName.dataset.route !== route);
-      tableResult = activeResult;
-    }
-    includeObservedTransition(availability);
+    const state = solarLinkState(timestamp, transfer.route);
+    const blocked = routeIsBlocked(state);
+    if (blocked) includeObservedOutage();
     const instant = new Date(timestamp);
     date.dateTime = instant.toISOString();
     const dateText =
@@ -430,10 +370,9 @@ export function createOrbitPlayer(onPreviewScale = () => {}) {
     const x = String((CHART_WIDTH * days) / endDay);
     cursor.setAttribute("x1", x);
     cursor.setAttribute("x2", x);
+    const ceiling = Math.max(defaultGridMW, transfer.deliveredMW) * maximum;
     const gridFraction =
-      !blocked && chartCeiling
-        ? (factor * activeResult.deliveredMW) / chartCeiling
-        : 0;
+      !blocked && ceiling ? (factor * transfer.deliveredMW) / ceiling : 0;
     gridMarker.setAttribute("cx", x);
     gridMarker.setAttribute(
       "cy",
@@ -448,33 +387,19 @@ export function createOrbitPlayer(onPreviewScale = () => {}) {
     }
     const overlap =
       !body.hidden &&
-      drawOrbitScene(scene, timestamp, route, state).projectedOverlap;
-    const blockedMessage = obstructionMessage(choice, preference === "auto");
-    const status = blocked
-      ? "blocked"
-      : fallback
-        ? "fallback"
-        : overlap
-          ? "projection"
-          : "clear";
-    let message = blockedMessage;
-    if (fallback)
-      message =
-        "The Sun blocks the direct link. Power goes through Venus instead.";
-    if (!message && !overlap)
-      message =
-        preference === "auto"
-          ? "The direct link is clear. Power goes straight to Gaia."
-          : "The route is clear of the Sun.";
-    if (!blocked && overlap) {
-      if (message) message += " ";
-      message +=
-        "The link looks close to the Sun in this flat view. The light passes clear of the Sun in space.";
+      drawOrbitScene(scene, timestamp, transfer.route, state).projectedOverlap;
+    const blockedMessage = obstructionMessage(transfer.route, state);
+    const status = blocked ? "blocked" : overlap ? "projection" : "clear";
+    const message =
+      blockedMessage ||
+      (overlap
+        ? "The link looks close to the Sun in this flat view. The light passes clear of the Sun in space."
+        : "The route is clear of the Sun.");
+    if (linkStatus.textContent !== message) {
+      linkStatus.dataset.state = status;
+      linkStatus.textContent = message;
     }
-    linkStatus.dataset.availability = availability;
-    linkStatus.dataset.state = status;
-    if (linkStatus.textContent !== message) linkStatus.textContent = message;
-    onPreviewScale(factor, blockedMessage, route);
+    onPreviewScale(factor, blockedMessage);
   }
 
   function stop() {
@@ -506,7 +431,7 @@ export function createOrbitPlayer(onPreviewScale = () => {}) {
     stop();
     panel.hidden = true;
     open.setAttribute("aria-expanded", "false");
-    onPreviewScale(null, "", null);
+    onPreviewScale(null, "");
     open.focus({ preventScroll: true });
   }
 
@@ -559,10 +484,6 @@ export function createOrbitPlayer(onPreviewScale = () => {}) {
     }
     paint();
   });
-  routing.addEventListener("change", () => {
-    drawTrace();
-    paint();
-  });
   years.addEventListener("change", () => {
     setSpan();
     if (days >= endDay) stop();
@@ -589,12 +510,11 @@ export function createOrbitPlayer(onPreviewScale = () => {}) {
   }).observe(scene);
   setSpan();
   return {
-    update(result, scenarioDefaultMW = result.deliveredMW, routeBudgets) {
+    update(result, scenarioDefaultMW = result.deliveredMW) {
+      defaultGridMW = scenarioDefaultMW;
+      const routeChanged = transfer?.route !== result.route;
       transfer = result;
-      routes = routeBudgets ?? {
-        [result.route]: { result, defaultMW: scenarioDefaultMW },
-      };
-      tableResult = null;
+      setTable(result, routeChanged);
       if (!panel.hidden) {
         drawTrace();
         paint();

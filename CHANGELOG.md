@@ -12,7 +12,6 @@
 - Rebuilt the opening network map with local solar and planet imagery, illustrated orbital and ground stations, zoom, and power readouts tied to the nine-step mission.
 - Added one- to five-year orbital playback with a station-by-station MW table and visible changes in power beside the controls.
 - Orbit playback now pauses power delivery when the Sun blocks a laser link and identifies apparent crossings caused by the flat map.
-- Added automatic Venus fallback to orbit playback, including the lower relay output and the return to direct delivery when the Sun clears.
 - Added model, cross-language parity and browser tests; retained the recovered Python tests.
 - Documented scientific limitations, historical corrections, asset credits and the research roadmap.
 
