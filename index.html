@@ -13,6 +13,7 @@
       { "imports": { "three": "./vendor/three/three.module.js" } }
     </script>
     <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="src/orbit-player.css" />
   </head>
   <body>
     <main class="app-shell">
@@ -118,9 +119,19 @@
                 Spacecraft
               </button>
             </div>
-            <button id="reset-view" data-help="resetView" type="button">
-              Reset view ↺
-            </button>
+            <div class="view-actions">
+              <button
+                id="orbit-open"
+                type="button"
+                aria-expanded="false"
+                aria-controls="orbit-panel"
+              >
+                Orbit playback
+              </button>
+              <button id="reset-view" data-help="resetView" type="button">
+                Reset view ↺
+              </button>
+            </div>
           </div>
           <div id="network-view">
             <div class="map-window">
@@ -329,10 +340,24 @@
           </section>
 
           <section class="live-controls" aria-label="Simulation inputs">
+            <div class="control-estimate" id="effect-grid">
+              <div class="estimate-heading">
+                <h3>Estimated grid power</h3>
+                <strong id="effect-grid-value">— MW</strong>
+              </div>
+              <div class="estimate-comparison">
+                <span id="effect-grid-change">At scenario defaults</span>
+              </div>
+              <p id="effect-zero" hidden></p>
+              <p id="effect-basis">
+                Full route at Mercury’s reference distance
+              </p>
+            </div>
             <label for="array-angle"
               >Panel incidence <output id="angle-value">15°</output></label
             ><input
               id="array-angle"
+              aria-describedby="effect-angle"
               data-setting-help="incidence"
               type="range"
               min="0"
@@ -340,11 +365,12 @@
               step="1"
               value="15"
             />
-            <p>0° faces sunlight · 90° is edge-on</p>
+            <p class="control-effect" id="effect-angle"></p>
             <label for="radiator-extension"
               >Radiator setting <output id="radiator-value">80%</output></label
             ><input
               id="radiator-extension"
+              aria-describedby="effect-radiator"
               data-setting-help="radiator"
               type="range"
               min="0"
@@ -352,11 +378,13 @@
               step="1"
               value="80"
             />
+            <p class="control-effect" id="effect-radiator"></p>
             <label for="relay-alignment"
               >Alignment offset proxy
               <output id="alignment-value">0</output></label
             ><input
               id="relay-alignment"
+              aria-describedby="effect-alignment"
               data-setting-help="alignment"
               type="range"
               min="-12"
@@ -364,13 +392,18 @@
               step="0.5"
               value="0"
             />
-            <p>Abstract control units; not a pointing angle.</p>
+            <p class="control-effect" id="effect-alignment"></p>
             <label for="downlink-mode">Conversion assumption</label
-            ><select id="downlink-mode" data-setting-help="conversion">
+            ><select
+              id="downlink-mode"
+              aria-describedby="effect-conversion"
+              data-setting-help="conversion"
+            >
               <option value="conservative">Conservative</option>
               <option value="reference">Reference</option>
               <option value="optimistic">Optimistic</option>
             </select>
+            <p class="control-effect" id="effect-conversion"></p>
           </section>
           <section
             id="step-controls"
@@ -528,6 +561,7 @@
       </footer>
     </main>
 
+    <aside id="orbit-panel" aria-label="Orbit playback" hidden></aside>
     <noscript>This experience needs JavaScript enabled.</noscript>
     <script type="module" src="game.js"></script>
   </body>

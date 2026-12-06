@@ -1,0 +1,9 @@
+# Orbit playback
+
+The inset shows Mercury, Venus and Earth from above the plane of Earth's orbit. Each dot represents a planet. The dashed path identifies the selected energy route, and the Sun sits at the center. The spacecraft share the positions of their host planets for this picture. Planet radius and solar glow are enlarged so they remain visible.
+
+Planet positions use the six orbital elements and their rates from JPL’s Table 1, fitted for 1800–2050. At each simulated date the app solves Kepler’s equation, then projects the planet's elliptical orbit onto the screen. Earth uses the center of mass of Earth and the Moon. The civil UTC timestamp approximates the astronomical time in the source table. The difference is negligible at the scale of this picture. [JPL approximate positions of the planets](https://ssd.jpl.nasa.gov/planets/approx_pos.html)
+
+A bright mark on each enlarged rotation dial shows how far the planet has turned relative to a common starting mark at noon UTC on January 1, 2000. Mercury takes 58.6462 Earth days to turn once, Venus takes 243.018 days in the opposite direction, and Earth takes 0.99726968 days. The marks have arbitrary starting longitudes. At fast playback speeds Earth can turn several times between frames. [JPL planetary physical parameters](https://ssd.jpl.nasa.gov/planets/phys_par.html)
+
+The power preview treats the collector as following Mercury. Incoming sunlight changes with Mercury’s distance from the Sun. The selected scenario’s starting solar power applies at a reference distance of 0.38709927 astronomical units, and the multiplier at another distance is the square of the ratio of the reference distance to the new distance. Panel angle, radiator setting, alignment and conversion continue to use the selected scenario’s assumptions. Link capture fractions are fixed while the planets move. The data does not describe eclipses, outages or how much light a real receiver would collect.

@@ -1157,6 +1157,62 @@ h1 {
   accent-color: #d6b57c;
   height: 18px;
 }
+.view-toolbar {
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.view-toolbar .view-actions {
+  margin-left: auto;
+  align-items: center;
+}
+.control-estimate {
+  background: #13232a;
+  border-left: 2px solid #75b9b3;
+  border-radius: 0 5px 5px 0;
+  padding: 10px 12px;
+  font-variant-numeric: tabular-nums;
+}
+.estimate-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.estimate-heading h3 {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.estimate-heading strong {
+  color: #a4dfd2;
+  font:
+    600 0.9rem ui-monospace,
+    Consolas,
+    monospace;
+}
+.estimate-comparison {
+  margin-top: 4px;
+  font-size: 0.71rem;
+  color: #d8e2e7;
+}
+.control-estimate #effect-zero {
+  color: #f1cf96;
+  margin: 6px 0 0;
+  font-size: 0.73rem;
+  line-height: 1.45;
+}
+.control-estimate #effect-basis {
+  margin: 5px 0 0;
+  font-size: 0.66rem;
+  color: #b0bfcb;
+}
+.live-controls .control-effect {
+  margin: 0 0 3px;
+  font-size: 0.72rem;
+  line-height: 1.45;
+  color: #c4d6dc;
+  font-variant-numeric: tabular-nums;
+}
 .step-controls .readout {
   font-size: 0.7rem;
 }

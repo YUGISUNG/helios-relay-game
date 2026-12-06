@@ -8,7 +8,7 @@ Validation covers the software's arithmetic, integration and browser behavior. I
 |---|---|
 | Node model tests | 17 passed |
 | Recovered Python tests | 22 passed |
-| Edge browser integration tests | 14 passed |
+| Edge browser integration tests | 18 passed |
 | Static build | Completed; packaged app served successfully under `/dist/` |
 | Normal-run browser console and asset requests | No errors in the full-mission test |
 | Source whitespace check | Passed for project code; upstream vendor formatting and recovered Markdown hard breaks excluded |
@@ -20,6 +20,8 @@ Browser tests cover all nine mission steps, back/reset, JSON and Markdown downlo
 The network-map checks cover both route layouts, power readings during the mission, the Venus link returning to idle at zero power, station zoom and reset, and horizontal scrolling within the map at a 390 px viewport. The completed baseline Venus route delivered 1.890840 MW in the test run.
 
 The tooltip checks cover all six simulation settings, keyboard access to map objects and calculation stages, and touch use at a 390 px viewport. Reading or dismissing help preserved the mission settings and progress.
+
+The playback checks change every control while the timeline is paused, compare the MW at each stop with the model at the selected date, and change the route without losing the date. They also cover moving a slider during playback, pausing in a hidden tab, replaying from the end, and using the controls with the orbit window minimized on a phone-sized screen.
 
 ## Observed issues resolved
 

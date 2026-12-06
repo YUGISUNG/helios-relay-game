@@ -1,6 +1,6 @@
 # Mathematical model
 
-The active browser model is a steady-state power budget. Every power quantity uses MW. It does not integrate energy over time.
+The mission and its exports use a steady-state power budget. Orbit playback samples the same budget over time. All readings are instantaneous power in megawatts (MW).
 
 Let P0 be incident solar power on a face-on reference area. For panel incidence theta in degrees:
 
@@ -33,8 +33,12 @@ For zero incident input, efficiency is defined as zero. Losses include power tha
 
 Mission readouts are gated by completed tutorial steps. The stage ledger, comparisons and exports are full-chain estimates using the current controls. This distinction is visible in the interface and is tested.
 
+## Orbit playback
+
+For a selected date, the sunlight multiplier is `(0.38709927 / r)²`, where `r` is Mercury’s distance from the Sun in astronomical units. Each stage multiplies its input by a fraction, so multiplying every output by the same sunlight factor gives the same answer as running the budget with that change to the incident power. The comparison with scenario defaults uses the same route and date on both sides. The chart samples once per day. The station table uses the selected instant. [Orbit sources and assumptions](orbit-playback.md)
+
 ## Boundaries
 
-No wavelength, hardware aperture, real targeting procedure or operational power-beaming configuration is computed by this release. No diffraction or orbital geometry is used in the active browser budget. The earlier local files are retained as `simulations/legacy-*-v03.json`; their results are not current outputs.
+No wavelength, hardware aperture, real targeting procedure or operational power-beaming configuration is computed by this release. Interplanetary distance, obstructions and planet rotation do not change the assumed share of power captured by a link. The earlier local files are retained as `simulations/legacy-*-v03.json`; their results are not current outputs.
 
 See [scientific references](scientific-references.md) for support for the projection principle and context for the research area. Numerical coefficients remain hypothetical.

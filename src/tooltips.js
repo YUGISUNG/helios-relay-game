@@ -47,8 +47,13 @@ export function initHelp(getScenario) {
   }
   document.body.append(definitions);
   for (const target of document.querySelectorAll(selector)) {
-    if (!target.hasAttribute("aria-describedby"))
-      target.setAttribute("aria-describedby", "help-" + target.dataset.help);
+    const ids = new Set(
+      (target.getAttribute("aria-describedby") || "")
+        .split(/\s+/)
+        .filter(Boolean),
+    );
+    ids.add("help-" + target.dataset.help);
+    target.setAttribute("aria-describedby", [...ids].join(" "));
   }
 
   const tip = document.createElement("div");

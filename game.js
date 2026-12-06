@@ -1,3 +1,4 @@
+import { createOrbitPlayer } from "./src/orbit-player.js";
 import { initHelp } from "./src/tooltips.js";
 import { createNetworkMap } from "./src/network-map.js";
 import {
@@ -11,6 +12,40 @@ let scenarios = {},
   spacecraftView = null;
 const canvas = document.querySelector("#sim-canvas");
 let networkMap;
+let orbitPlayer;
+let previewScale = null;
+const defaultResults = new WeakMap();
+const powerNumber = new Intl.NumberFormat("en-US", {
+  maximumFractionDigits: 3,
+});
+const percentNumber = new Intl.NumberFormat("en-US", {
+  maximumFractionDigits: 1,
+});
+const controlEffects = [
+  {
+    field: "#effect-angle",
+    stage: "collectionGap",
+    meaning: "of face-on sunlight collected",
+  },
+  {
+    field: "#effect-radiator",
+    stage: "thermalRejection",
+    meaning: "of collected power left after heat losses",
+  },
+  {
+    field: "#effect-alignment",
+    stage: "receiverPointing",
+    meaning: "of arriving light collected at Gaia",
+  },
+  {
+    field: "#effect-conversion",
+    stage: "microwaveConversion",
+    meaning: "of Gaia’s electricity sent as microwaves",
+  },
+].map((effect) => ({
+  ...effect,
+  element: document.querySelector(effect.field),
+}));
 
 const els = {
   hudEfficiency: document.querySelector("#hud-efficiency"),
@@ -173,7 +208,8 @@ async function init() {
   CONFIG = await loadConfig();
   BASE_SOLAR_MW = CONFIG.incidentSolarMW;
   state.controls = { ...CONFIG.controls };
-  const requestedRoute = new URLSearchParams(location.search).get("route");
+  const params = new URLSearchParams(location.search);
+  const requestedRoute = params.get("route");
   state.route = ["direct", "venus"].includes(requestedRoute)
     ? requestedRoute
     : CONFIG.route;
@@ -192,6 +228,8 @@ async function init() {
   els.resetAction.addEventListener("click", resetMission);
   computeMetrics();
   render();
+  if (params.get("orbits") === "1")
+    document.getElementById("orbit-open").click();
 }
 
 function completeCurrentStep() {
@@ -513,6 +551,11 @@ function setupWorkspace() {
       resetMission();
     });
   networkMap = createNetworkMap(canvas);
+  orbitPlayer = createOrbitPlayer((factor) => {
+    if (factor === previewScale) return;
+    previewScale = factor;
+    renderControlEffects();
+  });
   const panel = document.querySelector(".simulation-panel");
   const host = document.querySelector("#spacecraft-view");
   const status = document.querySelector("#scene-status");
@@ -604,8 +647,61 @@ function escapeHTML(value) {
       ],
   );
 }
+// Keep the comparison anchored to the selected scenario and route even after
+// multiple edits. In the orbit preview both sides use the same sunlight factor.
+function defaultGridPower() {
+  let byRoute = defaultResults.get(CONFIG);
+  if (!byRoute) {
+    byRoute = new Map();
+    defaultResults.set(CONFIG, byRoute);
+  }
+  if (!byRoute.has(state.route))
+    byRoute.set(
+      state.route,
+      simulate(CONFIG, { route: state.route }).deliveredMW,
+    );
+  return byRoute.get(state.route);
+}
+
+function renderControlEffects() {
+  if (!fullResult) return;
+  const scale = previewScale ?? 1;
+  for (const effect of controlEffects) {
+    const stage = fullResult.stages.find((row) => row.id === effect.stage);
+    const value = powerNumber.format(stage.outputMW * scale);
+    effect.element.textContent = `${percentNumber.format(100 * stage.retained)}% ${effect.meaning} · ${value} MW`;
+  }
+  const grid = fullResult.deliveredMW * scale;
+  const difference = (fullResult.deliveredMW - defaultGridPower()) * scale;
+  const roundedDifference = powerNumber.format(Math.abs(difference));
+  document.getElementById("effect-grid-value").textContent =
+    powerNumber.format(grid) + " MW";
+  document.getElementById("effect-grid-change").textContent =
+    roundedDifference === "0"
+      ? "0 MW change from scenario defaults"
+      : `${difference > 0 ? "+" : "−"}${roundedDifference} MW vs. scenario defaults`;
+  const zeroReason = document.getElementById("effect-zero");
+  const blockers = [];
+  if (state.controls.angle === 90)
+    blockers.push(
+      "The panels are edge-on to the Sun. Lower the panel angle to collect sunlight.",
+    );
+  if (Math.abs(state.controls.alignment) === 12)
+    blockers.push(
+      "Gaia receives no power at this offset. Move alignment toward zero to receive light.",
+    );
+  zeroReason.textContent = blockers.join(" ");
+  zeroReason.hidden = blockers.length === 0;
+  document.getElementById("effect-basis").textContent =
+    previewScale === null
+      ? "Full route at Mercury’s reference distance"
+      : "Full route at the orbit playback date";
+}
+
 function renderWorkspace() {
   if (!fullResult) return;
+  orbitPlayer.update(fullResult, defaultGridPower());
+  renderControlEffects();
   const f = (n) => n.toFixed(3);
   document
     .getElementById("relay-alignment")
