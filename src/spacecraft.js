@@ -228,8 +228,9 @@ export async function createSpacecraftView(host, getState) {
     () => {
       earthMat.color.set(0x235789);
       textureStatus = "unavailable";
-      document.querySelector("#scene-status").textContent =
-        "Earth texture unavailable; basic globe shown";
+      if (!host.hidden)
+        document.querySelector("#scene-status").textContent =
+          "Earth texture unavailable; basic globe shown";
     },
   );
   const atmo = new THREE.Mesh(
@@ -310,6 +311,7 @@ export async function createSpacecraftView(host, getState) {
     previous = now;
   });
   const reset = () => {
+    if (host.hidden) return;
     document.querySelector("#cinematic").checked = false;
     controls.autoRotate = false;
     controls.enableDamping = false;

@@ -6,11 +6,13 @@ Helios is an early simulation tool for exploring space-based solar power network
 
 The long-term vision is a simulation and optimization platform for orbital energy infrastructure. This release establishes a reproducible software demonstration. It does not establish the feasibility of a Mercury–Venus–Earth power network.
 
+![Completed Venus route in the interactive Helios network map](docs/images/network-map.webp)
+
 ## What works
 
 - A nine-step mission sequence with live controls and power readouts.
 - An interactive 3D spacecraft above Earth, with hinged solar panels driven by the same angle used in the calculation. Earth is an inspection backdrop; the modeled collector remains in the Mercury zone.
-- The original schematic network view, with direct and optional Venus-relay routes.
+- A zoomable network map with solar imagery, textured planets, illustrated stations and live power readings for direct and Venus-relay routes.
 - Baseline, degraded and hypothetical improved scenarios, calculated by one shared engine.
 - A stage-by-stage power ledger, comparison bars and downloadable Markdown/JSON reports.
 - Recovered Python research tools for circular-orbit approximations, routing, fault injection and time-step experiments.
@@ -25,7 +27,9 @@ npm start
 
 Open http://127.0.0.1:8765. Alternatively, run `python -m http.server 8765 --bind 127.0.0.1`. Use HTTP; opening `index.html` directly will prevent scenario loading.
 
-Drag the spacecraft to orbit the camera; scroll to zoom. **Reset view** restores the starting position. **Slow orbit** is optional and respects reduced-motion preferences. Low-power quality limits rendering resolution. The panel slider uses 0° for a normal facing the Sun and 90° for an edge-on panel.
+The network map opens first. To open the Venus route directly, use [the relay view](http://127.0.0.1:8765/?route=venus#view-network). Select a station below the map to zoom to it. On a phone, swipe across the map to follow the route. Moving pulses mark active transfers. Expand **Power through the network** for the amounts retained at each mission stage.
+
+In **Spacecraft**, drag to orbit the camera and scroll to zoom. **Reset view** restores the starting position. **Slow orbit** is optional and respects reduced-motion preferences. Low-power quality limits rendering resolution. The panel slider uses 0° for a normal facing the Sun and 90° for an edge-on panel.
 
 Choose a scenario and route, then advance the mission with the main action button. Mission readouts show activated stages. The comparison, ledger and exports always describe the complete chain for the current inputs. Changing a scenario or route resets mission progress; changing a control updates the current calculation immediately.
 
@@ -62,8 +66,9 @@ All numerical conversion and capture fractions are hypothetical sensitivity inpu
 
 | Location | Responsibility |
 |---|---|
-| `game.js`, `index.html`, `styles.css` | Retained mission sequence, 2D map and interface |
+| `game.js`, `index.html`, `styles.css` | Mission sequence and interface |
 | `src/model.js` | Pure calculation, input validation and reports |
+| `src/network-map.js`, `src/network-bodies.js`, `src/network-hardware.js` | Route diagram, textured bodies and station artwork |
 | `src/spacecraft.js` | Procedural 3D hardware, lighting and camera |
 | `simulations/*-scenario.json` | Three active scenarios; `legacy-*` files are archival |
 | `helios-relay-network/` | Recovered Python research calculator with its own assumptions |
@@ -80,4 +85,4 @@ The next milestone is v0.2: source-traceable coefficients, independent technical
 
 ## License and attribution
 
-Project code retains the [MIT license](LICENSE). Three.js is MIT-licensed with its notice in `vendor/three/LICENSE`. Earth imagery is credited to NASA Earth Observatory and is subject to NASA media-use guidance. See [asset sources](docs/asset-sources.md). No NASA or Caltech endorsement is implied.
+Project code retains the [MIT license](LICENSE). Three.js is MIT-licensed with its notice in `vendor/three/LICENSE`. Earth imagery is credited to NASA Earth Observatory and is subject to NASA media-use guidance. See [asset sources](docs/asset-sources.md) and [network map imagery credits](assets/network/CREDITS.md). No NASA or Caltech endorsement is implied.

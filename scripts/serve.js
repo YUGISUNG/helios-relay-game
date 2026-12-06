@@ -10,6 +10,7 @@ const mime = {
   ".json": "application/json",
   ".jpg": "image/jpeg",
   ".png": "image/png",
+  ".webp": "image/webp",
   ".svg": "image/svg+xml",
   ".md": "text/plain",
 };

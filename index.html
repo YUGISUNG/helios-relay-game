@@ -72,50 +72,114 @@
       </nav>
 
       <section class="game-layout">
-        <section class="simulation-panel" aria-label="Helios relay simulator">
+        <section
+          class="simulation-panel network"
+          aria-label="Helios relay simulator"
+        >
           <div class="view-toolbar">
             <div>
               <button
-                id="view-spacecraft"
+                id="view-network"
                 class="selected"
                 type="button"
                 aria-pressed="true"
               >
-                Spacecraft</button
-              ><button id="view-network" type="button" aria-pressed="false">
                 Network map
+              </button>
+              <button id="view-spacecraft" type="button" aria-pressed="false">
+                Spacecraft
               </button>
             </div>
             <button id="reset-view" type="button">Reset view ↺</button>
           </div>
-          <div class="scene-heading">
-            <p class="eyebrow">HLS / 01 — HARDWARE STUDY</p>
-            <h2>Energy starts here.</h2>
-            <p>Inspect the array. Explore the power budget.</p>
+          <div id="network-view">
+            <div class="map-window">
+              <div
+                id="network-viewport"
+                tabindex="0"
+                role="region"
+                aria-label="Scrollable energy route map"
+              >
+                <div class="map-surface">
+                  <div class="map-heading">
+                    <h2 id="map-title">Mercury to Earth</h2>
+                    <span id="map-architecture">Direct transfer</span>
+                  </div>
+                  <canvas
+                    id="sim-canvas"
+                    width="1280"
+                    height="590"
+                    role="img"
+                    aria-labelledby="map-title"
+                    aria-describedby="map-description"
+                  ></canvas>
+                </div>
+              </div>
+            </div>
+            <div class="map-tools">
+              <div class="map-legend" aria-label="Route line legend">
+                <span><i class="planned"></i>No transfer</span
+                ><span><i class="active"></i>Active transfer</span>
+              </div>
+              <div class="map-zoom" aria-label="Map magnification">
+                <button type="button" id="map-out" aria-label="Zoom out">
+                  −
+                </button>
+                <output id="map-scale" aria-label="Map zoom">100%</output>
+                <button type="button" id="map-in" aria-label="Zoom in">
+                  +
+                </button>
+              </div>
+            </div>
+            <div class="station-readouts" aria-label="Inspect a station">
+              <button type="button" data-station="collector">
+                <span>Helios collector</span><strong>Standby</strong>
+              </button>
+              <button type="button" data-station="relay" hidden>
+                <span>Venus relay</span><strong>Standby</strong>
+              </button>
+              <button type="button" data-station="receiver">
+                <span>Gaia receiver</span><strong>Standby</strong>
+              </button>
+              <button type="button" data-station="ground">
+                <span>Grid delivery</span><strong>Standby</strong>
+              </button>
+            </div>
+            <details class="flow-details">
+              <summary>Power through the network</summary>
+              <ol id="map-flow"></ol>
+            </details>
+            <p id="map-description" class="map-sr"></p>
           </div>
-          <div id="spacecraft-view"></div>
+          <div class="scene-heading" hidden>
+            <p class="eyebrow">HARDWARE STUDY</p>
+            <h2>Helios collector</h2>
+            <p>Inspect the array and its power budget.</p>
+          </div>
+          <div id="spacecraft-view" hidden></div>
           <div class="scene-caption">
-            <span id="scene-status">Preparing 3D view…</span
-            ><span>Drag to orbit · Scroll to inspect</span>
+            <span id="scene-status"
+              >Illustrative orbits and links · distances and sizes not to
+              scale</span
+            >
+            <a id="map-credits" href="assets/network/CREDITS.md"
+              >Image credits</a
+            >
+            <span id="orbit-hint" hidden
+              >Drag to orbit · Scroll to inspect</span
+            >
           </div>
-          <div class="scene-options">
-            <label><input type="checkbox" id="cinematic" /> Slow orbit</label
-            ><label
+          <div class="scene-options" hidden>
+            <label><input type="checkbox" id="cinematic" /> Slow orbit</label>
+            <label
               >Quality
               <select id="visual-quality">
                 <option value="high">Standard</option>
                 <option value="low">Low power</option>
               </select></label
-            ><span>Illustrative hardware · Earth backdrop · not to scale</span>
+            >
+            <span>Illustrative hardware · Earth backdrop · not to scale</span>
           </div>
-          <canvas
-            hidden
-            id="sim-canvas"
-            width="1280"
-            height="720"
-            tabindex="0"
-            aria-label="Animated solar relay network"
-          ></canvas>
         </section>
 
         <aside class="control-panel" aria-label="Mission controls">

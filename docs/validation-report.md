@@ -8,7 +8,7 @@ Validation covers the software's arithmetic, integration and browser behavior. I
 |---|---|
 | Node model tests | 17 passed |
 | Recovered Python tests | 22 passed |
-| Edge browser integration tests | 7 passed |
+| Edge browser integration tests | 11 passed |
 | Static build | Completed; packaged app served successfully under `/dist/` |
 | Normal-run browser console and asset requests | No errors in the full-mission test |
 | Source whitespace check | Passed for project code; upstream vendor formatting and recovered Markdown hard breaks excluded |
@@ -17,13 +17,15 @@ The model suite checks conservation at every stage and across the chain, known a
 
 Browser tests cover all nine mission steps, back/reset, JSON and Markdown downloads, angle endpoints and their visual hinge orientation, keyboard focus, scenario and route changes, the Venus map, camera orbit/zoom/reset, responsive widths of 1440/900/390 pixels, WebGL fallback and missing-texture reporting. The panel-normal dot product with the shared sunlight direction is checked against the endpoint calculation.
 
+The network-map checks cover both route layouts, power readings during the mission, the Venus link returning to idle at zero power, station zoom and reset, and horizontal scrolling within the map at a 390 px viewport. The completed baseline Venus route delivered 1.890840 MW in the test run.
+
 ## Observed issues resolved
 
 The original pytest temporary folder denied access. Using a repository-local `--basetemp` allowed all recovered tests to run. The first browser run exposed camera damping after reset; clearing residual motion before resetting fixed the behavior. Visual inspection also led to wider mobile camera framing, compact mobile route/metric rows and a fix for a Windows text-encoding error. Browser assertions now verify the affected labels.
 
 ## Performance sample
 
-One local built-site run in headless Microsoft Edge 158 on Windows, at 1440 × 1000:
+In the spacecraft view, one local built-site run in headless Microsoft Edge 158 on Windows at 1440 × 1000 produced the following results.
 
 - Navigation load event: approximately 907 ms on loopback.
 - Transferred resources: approximately 4.15 MB, including the local Earth texture and unminified renderer modules.
@@ -31,6 +33,8 @@ One local built-site run in headless Microsoft Edge 158 on Windows, at 1440 × 1
 - Draw calls: 76; triangles: 21,316.
 
 The initial budget was fewer than 150 draw calls and 50,000 triangles, with pixel ratio capped at 1.5. This sample meets that geometry budget. Loopback load time is not an internet benchmark; headless timing is not a guarantee for other GPUs, mobile devices or browsers.
+
+The opening network view loads four local WebP images totaling 372,374 bytes. The map redraws the background and hardware when its inputs or size change. Transfer pulses update at most 25 times per second and pause when the map is offscreen or reduced motion is active.
 
 Desktop and mobile screenshots were inspected. Physical touch gestures, Safari, Firefox and low-end mobile GPU performance have not been validated. The 3D scene is one representative hardware study; clouds and the wider 3D mission environment remain future visual work.
 

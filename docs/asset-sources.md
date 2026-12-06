@@ -1,12 +1,16 @@
 # Visual assets and maintenance
 
-## Earth
+## Network map
+
+The Sun uses a Solar Dynamics Observatory image. Mercury, Venus and Earth use locally prepared texture maps. Source images, licenses and the rebuild command are listed in the [network imagery credits](../assets/network/CREDITS.md). The hardware illustrations and star field are generated in the browser.
+
+## Earth in the spacecraft view
 
 `assets/textures/earth-day.jpg` is the January Blue Marble: Next Generation global base map (5,400 × 2,700), downloaded from [NASA's asset server](https://assets.science.nasa.gov/content/dam/science/esd/eo/images/bmng/bmng-base/january/world.200401.3x5400x2700.jpg). Source collection: [NASA Earth Observatory](https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-map/).
 
 Credit: **NASA Earth Observatory**. Blue Marble: Next Generation was produced by Reto Stöckli, NASA Goddard Space Flight Center. Observe [NASA media-use guidelines](https://www.nasa.gov/nasa-brand-center/images-and-media/); this project does not use the NASA logo or imply endorsement. The original JPEG is stored locally, unmodified. Its map colors are rendered with directional light, so the displayed night side is a lighting effect, not night-light imagery.
 
-## Spacecraft and background
+## Spacecraft inspection view
 
 The spacecraft geometry, cell pattern, structural members, insulation panels, antenna, radiator and sparse deterministic stars are generated in `src/spacecraft.js`. They are original project assets under the repository MIT license. This is an illustrative spacecraft, not a validated hardware design or a specific flown vehicle. The sun direction is shared by Earth and the spacecraft; low ambient fill supports readability.
 

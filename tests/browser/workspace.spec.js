@@ -2,6 +2,8 @@ import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 async function ready(page) {
   await page.goto("/");
+  await page.waitForFunction(() => Boolean(window.helios?.snapshot()));
+  await page.locator("#view-spacecraft").click();
   await page.waitForFunction(
     () => window.helios?.diagnostics()?.textureStatus === "ready",
   );
@@ -150,14 +152,20 @@ test("WebGL failure leaves working 2D simulation", async ({ page }) => {
     };
   });
   await page.goto("/");
+  await page.waitForFunction(() => Boolean(window.helios?.snapshot()));
+  if (await page.locator("#view-spacecraft").isEnabled()) {
+    await page.locator("#view-spacecraft").click();
+  }
   await expect(page.locator("#sim-canvas")).toBeVisible();
-  await expect(page.locator("#scene-status")).toContainText("3D unavailable");
+  await expect(page.locator("#scene-status")).toContainText(/unavailable/i);
   await page.locator("#primary-action").click();
   expect(await page.evaluate(() => helios.mission().step)).toBe(1);
 });
 test("Blocked Earth texture reports degradation", async ({ page }) => {
   await page.route("**/assets/textures/earth-day.jpg", (r) => r.abort());
   await page.goto("/");
+  await page.waitForFunction(() => Boolean(window.helios?.snapshot()));
+  await page.locator("#view-spacecraft").click();
   await page.waitForFunction(
     () => helios?.diagnostics()?.textureStatus === "unavailable",
   );
