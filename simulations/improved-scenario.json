@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "version": "0.1.0",
+  "scenarioName": "Hypothetical improved-efficiency network",
+  "description": "Deliberately optimistic assumptions for comparison; not a forecast or demonstrated technology.",
+  "simulationOnly": true,
+  "incidentSolarMW": 1800,
+  "route": "direct",
+  "controls": {
+    "collectorCount": 2000,
+    "angle": 15,
+    "radiator": 80,
+    "alignment": 0,
+    "frequency": "reference"
+  },
+  "efficiencies": {
+    "thermal": 0.93,
+    "solarToElectric": 0.4,
+    "conditioning": 0.95,
+    "laser": 0.45,
+    "spaceCapture": 0.55,
+    "receiver": 0.65,
+    "downlinkCapture": 0.9,
+    "rectenna": 0.87,
+    "grid": 0.95,
+    "venusCapture": 0.7,
+    "venusReceiver": 0.5,
+    "venusBuffer": 0.85,
+    "venusRetransmit": 0.5
+  },
+  "downlinkModes": {
+    "conservative": 0.65,
+    "reference": 0.72,
+    "optimistic": 0.8
+  },
+  "assumptions": [
+    {
+      "id": "power",
+      "basis": "hypothetical",
+      "statement": "The default 1800 MW sizes an assumed face-on collecting area at Mercury. Actual cell coverage, panel layout and operating temperature remain unknown."
+    },
+    {
+      "id": "angle",
+      "basis": "literature-supported principle",
+      "statement": "Projected area follows max(0, cos(theta)); theta is the panel-normal angle to sunlight. Shadowing and temperature dependence are omitted."
+    },
+    {
+      "id": "stages",
+      "basis": "hypothetical",
+      "statement": "All stage fractions are sensitivity inputs. No stage efficiency or complete system is independently validated."
+    },
+    {
+      "id": "thermal",
+      "basis": "hypothetical",
+      "statement": "Radiator setting scales a retention factor; this is not a temperature or thermal-system calculation."
+    },
+    {
+      "id": "route",
+      "basis": "hypothetical",
+      "statement": "Optional Venus conversion stages preserve the original vision; fixed capture fractions cannot establish which real architecture performs best."
+    }
+  ],
+  "sources": [
+    {
+      "title": "NASA OTPS: Space-Based Solar Power (2024)",
+      "url": "https://www.nasa.gov/organizations/otps/space-based-solar-power-report/",
+      "scope": "System-level challenges and research context; does not validate these coefficients."
+    },
+    {
+      "title": "Caltech: Space Solar Power Demonstrator (2023)",
+      "url": "https://www.caltech.edu/about/news/in-a-first-caltechs-space-solar-power-demonstrator-wirelessly-transmits-power-in-space",
+      "scope": "Experimental wireless transfer precedent; not evidence for interplanetary delivery."
+    },
+    {
+      "title": "PVsyst documentation: Cosine Effect",
+      "url": "https://www.pvsyst.com/help/project-design/shadings/backtracking-strategy/cosine-effect.html",
+      "scope": "Supports the projected-area relationship only; no support for numerical conversion efficiencies."
+    }
+  ]
+}

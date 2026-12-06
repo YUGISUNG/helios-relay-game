@@ -4,3 +4,13 @@ Thumbs.db
 node_modules/
 dist/
 coverage/
+
+.claude/
+files.zip
+__pycache__/
+.pytest_cache/
+.test-tmp*/
+test-results/
+playwright-report/
+helios-relay-network/outputs/*
+!helios-relay-network/outputs/.gitkeep

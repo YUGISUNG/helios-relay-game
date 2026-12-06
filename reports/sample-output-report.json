@@ -1,0 +1,287 @@
+{
+  "simulationVersion": "0.1.0",
+  "scenarioName": "Baseline relay network",
+  "route": "direct",
+  "controls": {
+    "areaM2": 198179.66252913975,
+    "collectorCount": 2000,
+    "spaceCapture": 0.35,
+    "angle": 15,
+    "radiator": 80,
+    "alignment": 0,
+    "frequency": "reference"
+  },
+  "incidentSolarMW": 1800,
+  "collector": {
+    "areaM2": 198179.66252913975,
+    "collectorCount": 2000,
+    "areaPerSatelliteM2": 99.08983126456988,
+    "referenceAreaM2": 198179.66252913975,
+    "mercuryReferenceAU": 0.38709927,
+    "solarFluxMercuryWm2": 9082.667600845942,
+    "solarFluxEarthWm2": 1361,
+    "faceOnEarthMW": 269.7225207021592,
+    "earthElectricMW": 75.20827868877662,
+    "mercuryElectricMW": 501.90433222773225,
+    "spaceCapture": 0.35,
+    "comparisonBasis": "Same collecting area, tilt, thermal retention and conversion efficiency. Electrical output is at the collector before power conditioning. Actual panel temperatures and cell coverage are unknown."
+  },
+  "capturedMW": 1738.6664873203229,
+  "receivedMW": 53.40262094903071,
+  "deliveredMW": 12.711532669739677,
+  "totalLossMW": 1787.2884673302601,
+  "efficiencyPercent": 0.706196259429982,
+  "efficiencyDenominator": "Incident solar power on the selected collecting area facing the Sun (MW)",
+  "stages": [
+    {
+      "id": "collectionGap",
+      "label": "Projected solar capture",
+      "inputMW": 1800,
+      "outputMW": 1738.6664873203229,
+      "lossMW": 61.33351267967714,
+      "retained": 0.9659258262890683,
+      "basis": "geometric principle"
+    },
+    {
+      "id": "thermalRejection",
+      "label": "Thermal retention proxy",
+      "inputMW": 1738.6664873203229,
+      "outputMW": 1568.4510382116632,
+      "lossMW": 170.21544910865964,
+      "retained": 0.9021,
+      "basis": "hypothetical"
+    },
+    {
+      "id": "solarToElectric",
+      "label": "Solar to electricity",
+      "inputMW": 1568.4510382116632,
+      "outputMW": 501.90433222773225,
+      "lossMW": 1066.546705983931,
+      "retained": 0.32,
+      "basis": "hypothetical"
+    },
+    {
+      "id": "conditioning",
+      "label": "Collector conditioning",
+      "inputMW": 501.90433222773225,
+      "outputMW": 476.8091156163456,
+      "lossMW": 25.09521661138666,
+      "retained": 0.95,
+      "basis": "hypothetical"
+    },
+    {
+      "id": "mercuryLaser",
+      "label": "Electrical to optical",
+      "inputMW": 476.8091156163456,
+      "outputMW": 152.5789169972306,
+      "lossMW": 324.23019861911496,
+      "retained": 0.32,
+      "basis": "hypothetical"
+    },
+    {
+      "id": "beamDivergence",
+      "label": "Earth link capture (abstract)",
+      "inputMW": 152.5789169972306,
+      "outputMW": 53.40262094903071,
+      "lossMW": 99.1762960481999,
+      "retained": 0.35,
+      "basis": "hypothetical"
+    },
+    {
+      "id": "receiverPointing",
+      "label": "Receiver alignment proxy",
+      "inputMW": 53.40262094903071,
+      "outputMW": 53.40262094903071,
+      "lossMW": 0,
+      "retained": 1,
+      "basis": "hypothetical"
+    },
+    {
+      "id": "receiverConversion",
+      "label": "Receiver optical to electrical",
+      "inputMW": 53.40262094903071,
+      "outputMW": 26.701310474515356,
+      "lossMW": 26.701310474515356,
+      "retained": 0.5,
+      "basis": "hypothetical"
+    },
+    {
+      "id": "microwaveConversion",
+      "label": "Electrical to microwave",
+      "inputMW": 26.701310474515356,
+      "outputMW": 19.224943541651054,
+      "lossMW": 7.476366932864302,
+      "retained": 0.72,
+      "basis": "hypothetical"
+    },
+    {
+      "id": "downlinkCapture",
+      "label": "Ground link capture",
+      "inputMW": 19.224943541651054,
+      "outputMW": 15.379954833320845,
+      "lossMW": 3.8449887083302094,
+      "retained": 0.8,
+      "basis": "hypothetical"
+    },
+    {
+      "id": "rectenna",
+      "label": "Rectenna conversion",
+      "inputMW": 15.379954833320845,
+      "outputMW": 13.380560704989135,
+      "lossMW": 1.9993941283317103,
+      "retained": 0.87,
+      "basis": "hypothetical"
+    },
+    {
+      "id": "gridHandoff",
+      "label": "Grid conditioning",
+      "inputMW": 13.380560704989135,
+      "outputMW": 12.711532669739677,
+      "lossMW": 0.6690280352494575,
+      "retained": 0.95,
+      "basis": "hypothetical"
+    }
+  ],
+  "assumptions": [
+    {
+      "id": "power",
+      "basis": "hypothetical",
+      "statement": "The default 1800 MW sizes an assumed face-on collecting area at Mercury. Actual cell coverage, panel layout and operating temperature remain unknown."
+    },
+    {
+      "id": "angle",
+      "basis": "literature-supported principle",
+      "statement": "Projected area follows max(0, cos(theta)); theta is the panel-normal angle to sunlight. Shadowing and temperature dependence are omitted."
+    },
+    {
+      "id": "stages",
+      "basis": "hypothetical",
+      "statement": "All stage fractions are sensitivity inputs. No stage efficiency or complete system is independently validated."
+    },
+    {
+      "id": "thermal",
+      "basis": "hypothetical",
+      "statement": "Radiator setting scales a retention factor; this is not a temperature or thermal-system calculation."
+    },
+    {
+      "id": "route",
+      "basis": "hypothetical",
+      "statement": "Optional Venus conversion stages preserve the original vision; fixed capture fractions cannot establish which real architecture performs best."
+    }
+  ],
+  "scenarioInputs": {
+    "schemaVersion": 1,
+    "version": "0.1.0",
+    "scenarioName": "Baseline relay network",
+    "description": "An abstract single-hop energy budget. All efficiency values are hypothetical inputs, not validated hardware performance.",
+    "simulationOnly": true,
+    "incidentSolarMW": 1800,
+    "route": "direct",
+    "controls": {
+      "collectorCount": 2000,
+      "angle": 15,
+      "radiator": 80,
+      "alignment": 0,
+      "frequency": "reference"
+    },
+    "efficiencies": {
+      "thermal": 0.93,
+      "solarToElectric": 0.32,
+      "conditioning": 0.95,
+      "laser": 0.32,
+      "spaceCapture": 0.35,
+      "receiver": 0.5,
+      "downlinkCapture": 0.8,
+      "rectenna": 0.87,
+      "grid": 0.95,
+      "venusCapture": 0.7,
+      "venusReceiver": 0.5,
+      "venusBuffer": 0.85,
+      "venusRetransmit": 0.5
+    },
+    "downlinkModes": {
+      "conservative": 0.65,
+      "reference": 0.72,
+      "optimistic": 0.8
+    },
+    "assumptions": [
+      {
+        "id": "power",
+        "basis": "hypothetical",
+        "statement": "The default 1800 MW sizes an assumed face-on collecting area at Mercury. Actual cell coverage, panel layout and operating temperature remain unknown."
+      },
+      {
+        "id": "angle",
+        "basis": "literature-supported principle",
+        "statement": "Projected area follows max(0, cos(theta)); theta is the panel-normal angle to sunlight. Shadowing and temperature dependence are omitted."
+      },
+      {
+        "id": "stages",
+        "basis": "hypothetical",
+        "statement": "All stage fractions are sensitivity inputs. No stage efficiency or complete system is independently validated."
+      },
+      {
+        "id": "thermal",
+        "basis": "hypothetical",
+        "statement": "Radiator setting scales a retention factor; this is not a temperature or thermal-system calculation."
+      },
+      {
+        "id": "route",
+        "basis": "hypothetical",
+        "statement": "Optional Venus conversion stages preserve the original vision; fixed capture fractions cannot establish which real architecture performs best."
+      }
+    ],
+    "sources": [
+      {
+        "title": "NASA OTPS: Space-Based Solar Power (2024)",
+        "url": "https://www.nasa.gov/organizations/otps/space-based-solar-power-report/",
+        "scope": "System-level challenges and research context; does not validate these coefficients."
+      },
+      {
+        "title": "Caltech: Space Solar Power Demonstrator (2023)",
+        "url": "https://www.caltech.edu/about/news/in-a-first-caltechs-space-solar-power-demonstrator-wirelessly-transmits-power-in-space",
+        "scope": "Experimental wireless transfer precedent; not evidence for interplanetary delivery."
+      },
+      {
+        "title": "PVsyst documentation: Cosine Effect",
+        "url": "https://www.pvsyst.com/help/project-design/shadings/backtracking-strategy/cosine-effect.html",
+        "scope": "Supports the projected-area relationship only; no support for numerical conversion efficiencies."
+      }
+    ]
+  },
+  "sources": [
+    {
+      "title": "NASA OTPS: Space-Based Solar Power (2024)",
+      "url": "https://www.nasa.gov/organizations/otps/space-based-solar-power-report/",
+      "scope": "System-level challenges and research context; does not validate these coefficients."
+    },
+    {
+      "title": "Caltech: Space Solar Power Demonstrator (2023)",
+      "url": "https://www.caltech.edu/about/news/in-a-first-caltechs-space-solar-power-demonstrator-wirelessly-transmits-power-in-space",
+      "scope": "Experimental wireless transfer precedent; not evidence for interplanetary delivery."
+    },
+    {
+      "title": "PVsyst documentation: Cosine Effect",
+      "url": "https://www.pvsyst.com/help/project-design/shadings/backtracking-strategy/cosine-effect.html",
+      "scope": "Supports the projected-area relationship only; no support for numerical conversion efficiencies."
+    },
+    {
+      "title": "NASA Goddard · Solar irradiance",
+      "url": "https://earth.gsfc.nasa.gov/climate/projects/solar-irradiance/science",
+      "scope": "Reference sunlight at Earth's distance, rounded to 1,361 W/m²."
+    },
+    {
+      "title": "NASA/JPL · Approximate positions of the planets, Table 1",
+      "url": "https://ssd.jpl.nasa.gov/planets/approx_pos.html",
+      "scope": "Mercury reference distance of 0.38709927 AU used for the inverse-square comparison."
+    }
+  ],
+  "limitations": [
+    "The stage ledger reports instantaneous power at the reference distance. Orbit playback and period estimates use separate time samples.",
+    "Mission conversion and transmission efficiencies are assumptions. The collector comparison uses the same thermal retention at both locations and does not predict equipment temperature.",
+    "The collector model divides the total collecting area equally among spacecraft. It gives them identical sunlight, controls and availability. Each spacecraft contributes an equal share of the aggregate output. Individual outages, spacecraft power needs and changes in link capture with swarm size are outside the model.",
+    "No diffraction, pointing dynamics, eclipses, atmospheric weather, thermal balance, structural design, or cost validation.",
+    "Spacecraft and Earth are illustrative and not to scale. The Earth inspection backdrop does not relocate the Mercury collector."
+  ],
+  "disclaimer": "Conceptual simulation only. Results do not demonstrate physical feasibility or validated hardware performance."
+}

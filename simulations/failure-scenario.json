@@ -1,28 +1,80 @@
 {
-  "scenarioName": "Relay Pointing Degradation Scenario",
-  "version": "0.1",
-  "description": "Conceptual scenario showing reduced delivered power due to relay pointing degradation.",
+  "schemaVersion": 1,
+  "version": "0.1.0",
+  "scenarioName": "Degraded-performance network",
+  "description": "Lower capture and receiver conversion assumptions; a sensitivity case, not a predicted failure.",
   "simulationOnly": true,
-  "zones": ["Sun", "Mercury Zone", "Venus Zone", "Earth Orbit", "Ground Rectenna"],
-  "metrics": {
-    "solarCaptureMW": 1602,
-    "earthOrbitReceivedMW": 980,
-    "usableOutputMW": 742,
-    "endToEndEfficiencyPercent": 46,
-    "beamIntegrityPercent": 78
+  "incidentSolarMW": 1800,
+  "route": "direct",
+  "controls": {
+    "collectorCount": 2000,
+    "angle": 15,
+    "radiator": 80,
+    "alignment": 0,
+    "frequency": "reference"
   },
-  "losses": {
-    "collectionGapMW": 198,
-    "thermalRejectionMW": 112,
-    "mercuryLaserMW": 134,
-    "relayPointingMW": 260,
-    "earthTransferMW": 122,
-    "microwaveConversionMW": 57,
-    "rectennaAndGridMW": 177
+  "efficiencies": {
+    "thermal": 0.93,
+    "solarToElectric": 0.32,
+    "conditioning": 0.95,
+    "laser": 0.32,
+    "spaceCapture": 0.18,
+    "receiver": 0.4,
+    "downlinkCapture": 0.65,
+    "rectenna": 0.87,
+    "grid": 0.95,
+    "venusCapture": 0.7,
+    "venusReceiver": 0.5,
+    "venusBuffer": 0.85,
+    "venusRetransmit": 0.5
   },
-  "notes": [
-    "This is a fictional degraded-performance scenario.",
-    "The purpose is to demonstrate how the simulator may compare different relay-chain conditions.",
-    "This file must remain simulation-only and must not be used as real-world engineering guidance."
+  "downlinkModes": {
+    "conservative": 0.65,
+    "reference": 0.72,
+    "optimistic": 0.8
+  },
+  "assumptions": [
+    {
+      "id": "power",
+      "basis": "hypothetical",
+      "statement": "The default 1800 MW sizes an assumed face-on collecting area at Mercury. Actual cell coverage, panel layout and operating temperature remain unknown."
+    },
+    {
+      "id": "angle",
+      "basis": "literature-supported principle",
+      "statement": "Projected area follows max(0, cos(theta)); theta is the panel-normal angle to sunlight. Shadowing and temperature dependence are omitted."
+    },
+    {
+      "id": "stages",
+      "basis": "hypothetical",
+      "statement": "All stage fractions are sensitivity inputs. No stage efficiency or complete system is independently validated."
+    },
+    {
+      "id": "thermal",
+      "basis": "hypothetical",
+      "statement": "Radiator setting scales a retention factor; this is not a temperature or thermal-system calculation."
+    },
+    {
+      "id": "route",
+      "basis": "hypothetical",
+      "statement": "Optional Venus conversion stages preserve the original vision; fixed capture fractions cannot establish which real architecture performs best."
+    }
+  ],
+  "sources": [
+    {
+      "title": "NASA OTPS: Space-Based Solar Power (2024)",
+      "url": "https://www.nasa.gov/organizations/otps/space-based-solar-power-report/",
+      "scope": "System-level challenges and research context; does not validate these coefficients."
+    },
+    {
+      "title": "Caltech: Space Solar Power Demonstrator (2023)",
+      "url": "https://www.caltech.edu/about/news/in-a-first-caltechs-space-solar-power-demonstrator-wirelessly-transmits-power-in-space",
+      "scope": "Experimental wireless transfer precedent; not evidence for interplanetary delivery."
+    },
+    {
+      "title": "PVsyst documentation: Cosine Effect",
+      "url": "https://www.pvsyst.com/help/project-design/shadings/backtracking-strategy/cosine-effect.html",
+      "scope": "Supports the projected-area relationship only; no support for numerical conversion efficiencies."
+    }
   ]
 }

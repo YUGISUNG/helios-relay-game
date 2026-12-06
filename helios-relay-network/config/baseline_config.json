@@ -1,0 +1,82 @@
+{
+  "simulation_days": 30,
+  "time_step_hours": 1,
+  "target_orbit_power_kw": 1000,
+
+  "zones": {
+    "mercury": {
+      "radius_au": 0.40,
+      "orbital_period_days": 88,
+      "solar_intensity_w_m2": 8500
+    },
+    "venus": {
+      "radius_au": 0.72,
+      "orbital_period_days": 225,
+      "solar_intensity_w_m2": 2600
+    },
+    "earth": {
+      "radius_au": 1.00,
+      "orbital_period_days": 365,
+      "solar_intensity_w_m2": 1361
+    }
+  },
+
+  "constellation": {
+    "helios_count": 12,
+    "aphrodite_count": 12,
+    "gaia_count": 3,
+    "ground_site_count": 1
+  },
+
+  "helios": {
+    "collector_area_m2": 1500,
+    "solar_conversion_efficiency": 0.30,
+    "power_conditioning_efficiency": 0.90,
+    "laser_conversion_efficiency": 0.50
+  },
+
+  "aphrodite": {
+    "max_receive_power_kw": 250,
+    "beam_capture_efficiency": 0.70,
+    "laser_receiver_efficiency": 0.50,
+    "buffer_efficiency": 0.85,
+    "laser_retransmit_efficiency": 0.50
+  },
+
+  "gaia": {
+    "max_receive_power_kw": 500,
+    "beam_capture_efficiency": 0.70,
+    "laser_receiver_efficiency": 0.50,
+    "power_conditioning_efficiency": 0.90,
+    "microwave_conversion_efficiency": 0.70
+  },
+
+  "ground_site": {
+    "microwave_capture_efficiency": 0.80,
+    "rectenna_conversion_efficiency": 0.75
+  },
+
+  "routing": {
+    "max_link_angle_deg": 45,
+    "handoff_threshold_score": 0.50,
+    "stickiness_factor": 0.99,
+    "stickiness_min_orbit_power_fraction": 0.88
+  },
+
+  "thermal": {
+    "starting_margin_percent": 100,
+    "green_threshold": 70,
+    "yellow_threshold": 40,
+    "orange_threshold": 20,
+    "red_threshold": 1,
+    "helios_transmit_drain_percent_per_hour": 2.0,
+    "aphrodite_receive_drain_percent_per_hour": 1.5,
+    "aphrodite_transmit_drain_percent_per_hour": 1.5,
+    "gaia_receive_drain_percent_per_hour": 1.0,
+    "idle_recovery_percent_per_hour": 3.0
+  },
+
+  "failures": {
+    "schedule": []
+  }
+}

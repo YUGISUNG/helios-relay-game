@@ -1,0 +1,130 @@
+{
+  "scenarioName": "Worst-Case Orbital Geometry Scenario",
+  "version": "0.3",
+  "description": "Comparison document only -- game.js loads baseline-scenario.json as its live configuration. This file shows the same single-hop candidate architecture at worst-case (maximum, non-blackout) orbital geometry rather than the typical-case distance used in the baseline scenario. Unlike the old 'relay pointing degradation' scenario this file previously modeled, this variation is not a fictional failure mode -- it is a real, predictable, recurring phase of the collector's ~124-day synodic cycle relative to Earth (docs/tech-gaps/orbital-architecture.md).",
+  "simulationOnly": true,
+  "zones": [
+    "Sun",
+    "Mercury Zone",
+    "Earth Orbit",
+    "Ground Rectenna"
+  ],
+  "architectureNote": "Same single-hop architecture as baseline-scenario.json -- see that file's architectureNote for why the Venus relay was removed.",
+  "solarCaptureMW": 1800,
+  "beamAssumptions": {
+    "collectorToEarthHop": {
+      "wavelengthNm": 1064,
+      "distanceAU": 1.4,
+      "distanceRangeAU": {
+        "min": 0.6,
+        "typical": 1.077,
+        "max": 1.4
+      },
+      "transmitApertureM": 500,
+      "receiveApertureM": 500,
+      "note": "Same array as baseline-scenario.json, evaluated at the maximum (worst-case, non-blackout) hop distance in the ~124-day synodic cycle rather than the typical distance. As the collector-Earth geometry approaches theta=180 degrees (the Sun physically between collector and Earth), a real solar-conjunction blackout occurs -- analogous to NASA's recurring ~2-week Mars comms blackouts every ~26 months. This scenario models the worst *working* geometry just short of that blackout, not the blackout itself, which is a hard zero not represented here."
+    }
+  },
+  "stages": [
+    {
+      "id": "collectionGap",
+      "label": "Collection gap",
+      "kind": "controlFormula",
+      "control": "angle",
+      "basis": "illustrative",
+      "note": "Driven by the solar-array-angle control in the live demo. Represents off-pointing collection loss; not derived from a specific collector optical design."
+    },
+    {
+      "id": "thermalRejection",
+      "label": "Thermal rejection",
+      "kind": "controlFormula",
+      "control": "thermal",
+      "basis": "illustrative",
+      "note": "Driven by the radiator-extension control in the live demo. Placeholder for waste-heat rejection loss; not derived from a radiator area or thermal-system model."
+    },
+    {
+      "id": "solarToElectric",
+      "label": "Solar-to-electric (PV)",
+      "kind": "fixedFraction",
+      "lossFraction": 0.68,
+      "basis": "grounded",
+      "note": "Same as baseline-scenario.json -- see that file for citations."
+    },
+    {
+      "id": "mercuryLaser",
+      "label": "Electrical-to-laser conversion",
+      "kind": "fixedFraction",
+      "lossFraction": 0.68,
+      "basis": "grounded",
+      "note": "Same as baseline-scenario.json -- see that file for citations."
+    },
+    {
+      "id": "beamDivergence",
+      "label": "Beam divergence (Mercury\u00e2\u2020\u2019Earth direct hop)",
+      "kind": "diffraction",
+      "hop": "collectorToEarthHop",
+      "basis": "grounded",
+      "note": "Same 500 m array as baseline-scenario.json, evaluated at the 1.4 AU worst-case distance instead of the 1.077 AU typical distance. Retained fraction drops from ~35.7% to ~21.1%."
+    },
+    {
+      "id": "receiverPointing",
+      "label": "Earth-orbit receiver pointing",
+      "kind": "controlFormula",
+      "control": "alignment",
+      "basis": "illustrative",
+      "note": "Same as baseline-scenario.json -- see that file for the point-ahead pointing caveat."
+    },
+    {
+      "id": "microwaveConversion",
+      "label": "Microwave conversion",
+      "kind": "controlFormula",
+      "control": "frequency",
+      "basis": "grounded",
+      "note": "Same as baseline-scenario.json -- see that file for citations."
+    },
+    {
+      "id": "rectenna",
+      "label": "Rectenna",
+      "kind": "fixedFraction",
+      "lossFraction": 0.13,
+      "basis": "grounded",
+      "note": "Same as baseline-scenario.json -- see that file for citations."
+    },
+    {
+      "id": "gridHandoff",
+      "label": "Grid handoff",
+      "kind": "fixedFraction",
+      "lossFraction": 0.05,
+      "basis": "grounded",
+      "note": "Same as baseline-scenario.json -- see that file for citations."
+    }
+  ],
+  "controlAssumptions": {
+    "arrayYieldPercent": 88,
+    "thermalMarginC": 12,
+    "relayAlignmentAccuracyPercent": 94,
+    "downlinkMode": "adaptive",
+    "note": "Identical control assumptions to baseline-scenario.json -- only the orbital geometry (hop distance) differs, isolating the effect of the synodic-cycle swing."
+  },
+  "computedExample": {
+    "capturedMW": 1584,
+    "thermaledMW": 1473.12,
+    "postSolarToElectricMW": 471.4,
+    "postLaserConversionMW": 150.85,
+    "postBeamDivergenceMW": 31.83,
+    "postReceiverPointingMW": 29.92,
+    "postMicrowaveConversionMW": 23.94,
+    "postRectennaMW": 20.82,
+    "deliveredMW": 19.78,
+    "endToEndEfficiencyPercent": 1.1,
+    "beamIntegrityPercent": 19.83,
+    "note": "Same chain as baseline-scenario.json except the beam-divergence stage uses 1.4 AU instead of 1.077 AU. Delivered output drops from ~33.46 MW to ~19.78 MW (roughly 1.7x worse) purely from orbital geometry -- a real, predictable, recurring effect, not a fictional degradation."
+  },
+  "notes": [
+    "This models a real, recurring orbital-geometry phase, not a fictional failure mode.",
+    "The purpose is to demonstrate how delivered power varies continuously over the collector's synodic cycle once scenario switching is implemented (roadmap v0.2).",
+    "This file must remain simulation-only and must not be used as real-world engineering guidance."
+  ],
+  "archived": true,
+  "status": "Historical unvalidated model; not loaded by v0.1. See docs/repository-audit.md."
+}

@@ -1,0 +1,244 @@
+#technology-view {
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.tech-header,
+.tech-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(16rem, 1fr);
+  align-items: start;
+  gap: clamp(1.25rem, 3vw, 3rem);
+  padding: clamp(1.1rem, 2.7vw, 2.4rem);
+}
+
+.tech-header {
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+}
+
+.tech-intro h2 {
+  margin: 0;
+  font-size: clamp(1.4rem, 2.6vw, 2.2rem);
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  font-weight: 550;
+}
+
+.tech-intro p,
+.tech-rail p,
+.tech-parameter p {
+  color: var(--muted);
+  line-height: 1.55;
+  margin: 0.4rem 0 0;
+}
+
+.tech-intro p {
+  font-size: 0.92rem;
+  max-width: 68ch;
+}
+
+.tech-picker label,
+.tech-grid-result h3 {
+  display: block;
+  margin: 0 0 0.5rem;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 550;
+}
+
+.tech-picker select {
+  width: 100%;
+  font-size: 0.88rem;
+}
+
+.tech-content h3 {
+  font-size: 0.94rem;
+  margin: 0;
+}
+
+.tech-parameters dl,
+.tech-parameter dd {
+  margin: 0;
+}
+
+.tech-parameters dl {
+  margin-top: 0.8rem;
+}
+
+.tech-parameter {
+  display: grid;
+  grid-template-columns: minmax(7.5rem, 1fr) minmax(0, 1.9fr);
+  gap: 1rem;
+  padding: 0.9rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.tech-parameter dt,
+.tech-rail p,
+.tech-parameter p,
+.tech-sources li {
+  font-size: 0.84rem;
+}
+
+.tech-parameter dt {
+  color: var(--muted);
+}
+
+.tech-parameter strong {
+  font-size: 0.93rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.tech-parameter p {
+  margin-top: 0.2rem;
+}
+
+.tech-rail {
+  display: grid;
+  gap: 1.35rem;
+}
+
+.tech-grid-result {
+  background: var(--surface-2);
+  border-inline-start: 3px solid var(--sun);
+  padding: 1rem 1.15rem;
+}
+
+.tech-grid-result strong {
+  display: block;
+  color: var(--sun);
+  font-size: 1.65rem;
+  font-weight: 500;
+  margin: 0.2rem 0;
+}
+
+.tech-sources {
+  border-top: 1px solid var(--line);
+  padding-top: 1rem;
+}
+
+.tech-sources ul {
+  list-style: none;
+  display: grid;
+  gap: 0.55rem;
+  margin: 0.6rem 0 0;
+  padding: 0;
+}
+
+.tech-sources a {
+  color: var(--cyan);
+  text-decoration: underline;
+  text-underline-offset: 0.17em;
+  line-height: 1.5;
+}
+
+.tech-sources a:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 3px;
+}
+
+@media (max-width: 760px) {
+  .tech-header,
+  .tech-content {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tech-content {
+    grid-template-areas: "result" "settings" "context" "sources";
+  }
+
+  .tech-rail {
+    display: contents;
+  }
+
+  .tech-settings {
+    grid-area: settings;
+  }
+  .tech-grid-result {
+    grid-area: result;
+  }
+  .tech-context {
+    grid-area: context;
+  }
+  .tech-sources {
+    grid-area: sources;
+  }
+}
+
+@media (max-width: 480px) {
+  .tech-parameter {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.28rem;
+  }
+}
+
+.tech-solar {
+  padding: 1rem 1.15rem;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  margin-bottom: 1.5rem;
+}
+
+.tech-solar-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+  margin-top: 0.8rem;
+}
+
+.tech-solar-controls label,
+.tech-solar-controls span {
+  display: block;
+  color: var(--muted);
+  font-size: 0.78rem;
+  margin-bottom: 0.3rem;
+}
+
+.tech-solar-controls input {
+  display: block;
+  width: 100%;
+  padding: 0.45rem 0.6rem;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid #526676;
+  border-radius: 4px;
+  font: inherit;
+}
+
+.tech-solar-controls input:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+
+.tech-solar-controls output {
+  display: block;
+  padding-block: 0.35rem;
+  color: var(--cyan);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.tech-input-error {
+  color: var(--rose);
+  font-size: 0.82rem;
+  margin: 0.6rem 0 0;
+}
+
+.tech-rail .tech-reviewed {
+  font-size: 0.75rem;
+  margin-top: 0.85rem;
+}
+
+.tech-solar-conditions {
+  margin: 0.7rem 0 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
