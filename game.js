@@ -14,6 +14,8 @@ const canvas = document.querySelector("#sim-canvas");
 let networkMap;
 let orbitPlayer;
 let previewScale = null;
+let previewRoute = null;
+let routeBudgets;
 let blockedLinkMessage = "";
 const defaultResults = new WeakMap();
 const powerNumber = new Intl.NumberFormat("en-US", {
@@ -401,7 +403,17 @@ function renderReview() {
 }
 
 function computeMetrics() {
-  fullResult = simulate(CONFIG, { ...state.controls, route: state.route });
+  routeBudgets = {
+    direct: {
+      result: simulate(CONFIG, { ...state.controls, route: "direct" }),
+      defaultMW: defaultGridPower("direct"),
+    },
+    venus: {
+      result: simulate(CONFIG, { ...state.controls, route: "venus" }),
+      defaultMW: defaultGridPower("venus"),
+    },
+  };
+  fullResult = routeBudgets[state.route].result;
   const out = (id) => fullResult.stages.find((x) => x.id === id)?.outputMW ?? 0;
   const at = (gate, id) => (state.completed.has(gate) ? out(id) : 0);
   state.metrics = {
@@ -554,9 +566,15 @@ function setupWorkspace() {
       resetMission();
     });
   networkMap = createNetworkMap(canvas);
-  orbitPlayer = createOrbitPlayer((factor, blocked = "") => {
-    if (factor === previewScale && blocked === blockedLinkMessage) return;
+  orbitPlayer = createOrbitPlayer((factor, blocked = "", route = null) => {
+    if (
+      factor === previewScale &&
+      blocked === blockedLinkMessage &&
+      route === previewRoute
+    )
+      return;
     previewScale = factor;
+    previewRoute = route;
     blockedLinkMessage = blocked;
     renderControlEffects();
   });
@@ -653,32 +671,32 @@ function escapeHTML(value) {
 }
 // Keep the comparison anchored to the selected scenario and route even after
 // multiple edits. In the orbit preview both sides use the same sunlight factor.
-function defaultGridPower() {
+function defaultGridPower(route) {
   let byRoute = defaultResults.get(CONFIG);
   if (!byRoute) {
     byRoute = new Map();
     defaultResults.set(CONFIG, byRoute);
   }
-  if (!byRoute.has(state.route))
-    byRoute.set(
-      state.route,
-      simulate(CONFIG, { route: state.route }).deliveredMW,
-    );
-  return byRoute.get(state.route);
+  if (!byRoute.has(route))
+    byRoute.set(route, simulate(CONFIG, { route }).deliveredMW);
+  return byRoute.get(route);
 }
 
 function renderControlEffects() {
   if (!fullResult) return;
+  const route =
+    previewScale === null ? state.route : (previewRoute ?? state.route);
+  const { result, defaultMW } = routeBudgets[route];
   const scale = previewScale ?? 1;
   for (const effect of controlEffects) {
-    const stage = fullResult.stages.find((row) => row.id === effect.stage);
+    const stage = result.stages.find((row) => row.id === effect.stage);
     const stageScale = effect.atGaia && blockedLinkMessage ? 0 : scale;
     const value = powerNumber.format(stage.outputMW * stageScale);
     effect.element.textContent = `${percentNumber.format(100 * stage.retained)}% ${effect.meaning} · ${value} MW`;
   }
   const gridScale = blockedLinkMessage ? 0 : scale;
-  const grid = fullResult.deliveredMW * gridScale;
-  const difference = (fullResult.deliveredMW - defaultGridPower()) * gridScale;
+  const grid = result.deliveredMW * gridScale;
+  const difference = (result.deliveredMW - defaultMW) * gridScale;
   const roundedDifference = powerNumber.format(Math.abs(difference));
   document.getElementById("effect-grid-value").textContent =
     powerNumber.format(grid) + " MW";
@@ -701,12 +719,17 @@ function renderControlEffects() {
   document.getElementById("effect-basis").textContent =
     previewScale === null
       ? "Full route at Mercury’s reference distance"
-      : "Full route at the orbit playback date";
+      : (route === "venus" ? "Via Venus" : "Direct route") +
+        " at the orbit playback date";
 }
 
 function renderWorkspace() {
   if (!fullResult) return;
-  orbitPlayer.update(fullResult, defaultGridPower());
+  orbitPlayer.update(
+    fullResult,
+    routeBudgets[state.route].defaultMW,
+    routeBudgets,
+  );
   renderControlEffects();
   const f = (n) => n.toFixed(3);
   document
