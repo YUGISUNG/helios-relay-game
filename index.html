@@ -174,6 +174,48 @@
                 </button>
               </div>
             </div>
+            <section id="energy-guide" aria-labelledby="energy-guide-title">
+              <h2 id="energy-guide-title">How does the energy get to Earth?</h2>
+              <ol>
+                <li>
+                  <h3>Near Mercury</h3>
+                  <p>
+                    Solar panels on Helios turn sunlight into electricity. That
+                    electricity powers a laser. Its narrow beam of light carries
+                    the energy across space to the next spacecraft.
+                  </p>
+                </li>
+                <li id="guide-venus" hidden>
+                  <h3>At Venus</h3>
+                  <p>
+                    A relay catches the laser light and turns it back into
+                    electricity. That electricity powers a second laser, which
+                    sends the energy on to Gaia near Earth.
+                  </p>
+                </li>
+                <li>
+                  <h3>Above Earth</h3>
+                  <p>
+                    Gaia catches the laser light and turns it back into
+                    electricity. It uses that electricity to send energy down to
+                    Earth as microwaves, a type of radio wave.
+                  </p>
+                </li>
+                <li>
+                  <h3>On the ground</h3>
+                  <p>
+                    A field of receiving antennas, called a rectenna, turns the
+                    microwaves back into electricity. That electricity can now
+                    flow into the power grid.
+                  </p>
+                </li>
+              </ol>
+              <p class="guide-loss">
+                Less power reaches the grid than the panels collect. Some energy
+                becomes heat along the way, and some of the transmitted energy
+                misses the receivers.
+              </p>
+            </section>
             <div class="station-readouts" aria-label="Inspect a station">
               <button
                 type="button"
@@ -269,22 +311,20 @@
 
         <aside class="control-panel" aria-label="Mission controls">
           <section class="directive-block" aria-live="polite">
-            <p id="step-kicker" class="step-kicker">Step 1 of 10</p>
-            <h2 id="directive-title">
-              Deploy Helios Collector near Mercury's orbital region.
-            </h2>
+            <p id="step-kicker" class="step-kicker">Step 1 of 9</p>
+            <h2 id="directive-title">Place Helios near Mercury.</h2>
             <p id="directive-body">
-              Launch the collector into the high-flux solar lane inside
-              Mercury's orbital region.
+              Deploy the spacecraft so its solar panels can collect sunlight.
             </p>
           </section>
 
           <section class="summary-block" aria-label="Step explanation">
             <h3>What is happening</h3>
             <p id="summary-body">
-              The mission starts by placing a solar collector close to the Sun,
-              near Mercury's orbit, where sunlight is much stronger than it is
-              near Earth.
+              The panels make electricity from sunlight, just like solar panels
+              on a roof. Aboard Helios, that electricity powers a laser. Its
+              light carries energy to the next spacecraft without a wire between
+              them.
             </p>
           </section>
 

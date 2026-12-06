@@ -57,86 +57,88 @@ const ROUTE_TO_ZONE = {
 const steps = [
   {
     id: "deploy",
-    title: "Deploy Helios Collector near Mercury's orbital region.",
-    body: "Launch the collector into the high-flux solar lane inside Mercury's orbital region.",
+    title: "Place Helios near Mercury.",
+    body: "Deploy the spacecraft so its solar panels can collect sunlight.",
     summary:
-      "The mission starts by placing a solar collector close to the Sun, near Mercury's orbit, where sunlight is much stronger than it is near Earth. When you deploy it, the network gains a source of energy that can feed every later step.",
+      "The panels make electricity from sunlight, just like solar panels on a roof. Aboard Helios, that electricity powers a laser. Its light carries energy to the next spacecraft without a wire between them.",
     action: "Deploy Helios Collector",
     done: "Collector deployed near Mercury.",
   },
   {
     id: "angle",
-    title: "Angle solar arrays toward the Sun.",
-    body: "Collector output rises when the array face is square to incoming sunlight.",
+    title: "Turn the solar panels toward the Sun.",
+    body: "Move the panel slider to see how much sunlight the panels catch.",
     summary:
-      "Solar panels work best when their flat faces point directly at the Sun. In this step, you adjust the array angle so more sunlight hits the panels and less energy is wasted before conversion even begins.",
+      "Imagine holding a sheet of paper up to a light. The broad face catches more light than the thin edge. At 0° the panels face the Sun. At 90° only their edges face it.",
     action: "Lock solar array angle",
     control: "angle",
     done: "Array angle locked.",
   },
   {
     id: "thermal",
-    title: "Check the thermal retention assumption.",
-    body: "Adjust the illustrative radiator setting; this model does not calculate a physical temperature.",
+    title: "Adjust how much heat the collector sheds.",
+    body: "Choose a radiator setting for the collector.",
     summary:
-      "Conversion losses include waste heat. Here the radiator control changes an assumed retention factor. The reserve index is a tutorial proxy, not a thermal safety assessment.",
+      "Some of the energy becomes heat. A radiator lets the spacecraft release heat into space. In this simulation, a higher setting leaves more power for the laser. The reserve score is a guide for this step.",
     action: "Confirm radiator setting",
     control: "thermal",
-    done: "Radiator assumption recorded.",
+    done: "Radiator setting recorded.",
   },
   {
     id: "laser",
-    title: "Evaluate optical transfer to Earth orbit.",
-    body: "The configured route applies collection, conversion, conditioning and abstract link-capture losses.",
+    title: "Send energy as laser light.",
+    body: "Use the electricity from the solar panels to power the laser.",
     summary:
-      "The direct route links Mercury and Earth. The optional Venus route adds reception, buffering and retransmission stages from the recovered calculator. Fixed capture fractions make this a sensitivity comparison, not a proof of the best physical route.",
-    action: "Evaluate transfer",
-    done: "Configured transfer stages evaluated.",
+      "A laser makes a narrow beam of light that carries energy across space. On this route, Gaia receives the beam near Earth.",
+    action: "Send laser light",
+    done: "The laser is sending light.",
+    venusSummary:
+      "This route makes an extra stop near Venus. The relay turns the incoming laser light back into electricity, then uses it to power a second laser. That beam travels to Gaia near Earth.",
   },
   {
     id: "align",
-    title: "Confirm Earth-orbit receiver acquisition.",
-    body: "The alignment proxy reduces the fraction retained at the receiver. It is not an operational pointing model.",
+    title: "Receive the laser light at Gaia.",
+    body: "Use the alignment slider to see how much light Gaia catches.",
     summary:
-      "This control is an abstract sensitivity factor. Real capture depends on geometry, diffraction and tracking that this version does not solve. Optical power received is converted to electricity before microwave conversion.",
-    action: "Confirm receiver acquisition",
+      "Gaia is a spacecraft orbiting Earth. The part of the beam that misses Gaia cannot supply the ground station. In this model, setting the slider to zero gives the best reception.",
+    action: "Confirm reception",
     control: "alignment",
-    done: "Earth-orbit receiver acquisition confirmed.",
+    done: "Gaia is receiving laser light.",
   },
   {
     id: "convert",
-    title: "Convert laser power to microwave downlink.",
-    body: "Gaia Earth Receiver converts laser input into an atmospheric microwave beam.",
+    title: "Send energy from Gaia to the ground.",
+    body: "Choose how much of Gaia’s electricity goes into the microwave signal.",
     summary:
-      "Choose a hypothetical electrical-to-microwave conversion fraction. Receiver conversion and ground-link capture are separate loss stages. These assumptions establish neither propagation performance nor safety.",
-    action: "Convert to microwave",
+      "Gaia first turns the laser light it receives into electricity. That electricity powers a transmitter, which sends the energy down to Earth as microwaves. Microwaves are a type of radio wave.",
+    action: "Send microwaves",
     control: "frequency",
-    done: "Microwave conversion online.",
+    done: "Gaia is sending microwaves to Earth.",
   },
   {
     id: "rectenna",
-    title: "Activate ground rectenna.",
-    body: "The rectenna field opens its phased receiving grid and prepares grid-scale conversion.",
+    title: "Receive the microwaves on Earth.",
+    body: "Switch on the field of receiving antennas.",
     summary:
-      "A rectenna is a field of antennas that receives microwave energy and turns it into electric current. Activating it prepares the ground system to catch the downlink instead of letting that energy spread out and disappear.",
-    action: "Activate rectenna",
-    done: "Ground rectenna activated.",
+      "This field is called a rectenna. Its antennas collect some of the microwaves from Gaia and turn that energy back into electricity.",
+    action: "Switch on the antennas",
+    done: "The ground antennas are receiving power.",
   },
   {
     id: "deliver",
-    title: "Deliver usable electricity.",
-    body: "A final conditioning fraction converts rectenna output to simulated usable electrical power.",
+    title: "Deliver electricity to the grid.",
+    body: "Connect the ground station’s electrical output to the power grid.",
     summary:
-      "The last stage applies a grid-conditioning fraction. The result is simulated usable electrical power; storage, demand and real grid behavior are outside this model.",
+      "The grid is the network of lines that carries electricity to homes and businesses. The ground station uses some power to prepare its electricity for the grid. What remains is the amount shown as usable output.",
     action: "Deliver usable electricity",
     done: "Usable electricity delivered.",
   },
   {
     id: "review",
-    title: "Review energy losses and efficiency.",
-    body: "Inspect the complete relay chain and compare transfer losses across each stage.",
+    title: "See how much power reached the grid.",
+    body: "Compare the sunlight Helios started with and the electricity the grid received.",
     summary:
-      "No energy system is perfect, so the final review shows where power was lost: collection angle, heat control, solar-to-electric conversion, laser conversion, abstract link capture, receiver pointing, and delivery. The goal is to see how much of the original solar energy became useful electricity.",
+      "At each stop, only part of the incoming power makes it to the next one. Some energy becomes heat, and receivers catch only part of what was sent. The report shows where the biggest losses occurred.",
     action: "Run efficiency review",
     done: "Efficiency review complete.",
   },
@@ -268,7 +270,10 @@ function render() {
   els.stepKicker.textContent = `Step ${state.step + 1} of ${steps.length}`;
   els.directiveTitle.textContent = step.title;
   els.directiveBody.textContent = step.body;
-  els.summaryBody.textContent = step.summary;
+  els.summaryBody.textContent =
+    state.route === "venus" && step.venusSummary
+      ? step.venusSummary
+      : step.summary;
   els.primaryAction.textContent = step.action;
   els.primaryAction.disabled = !canComplete(step);
   els.backAction.disabled = state.step === 0;

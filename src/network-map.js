@@ -438,6 +438,7 @@ export function createNetworkMap(canvas) {
   const plate = document.createElement("canvas");
   const surface = canvas.parentElement;
   const routeHelpTargets = addMapHelp(surface);
+  const venusGuideStep = document.getElementById("guide-venus");
   const viewport = document.querySelector("#network-viewport");
   const zoomOut = document.querySelector("#map-out"),
     zoomIn = document.querySelector("#map-in");
@@ -577,6 +578,7 @@ export function createNetworkMap(canvas) {
     update(next, result, formatPower) {
       state = next;
       const via = state.route === "venus";
+      venusGuideStep.hidden = !via;
       for (const { button, route } of routeHelpTargets)
         button.hidden = route !== state.route;
       activeLinks = routeLinks(via).filter(

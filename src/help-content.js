@@ -28,25 +28,25 @@ export const helpContent = {
 
   sun: "Sunlight supplies the energy for the entire route. The calculation starts with the solar power that would fall on the collector if its panels faced the Sun.",
   mercury:
-    "The collector sits near Mercury’s orbit. Its solar panels gather the sunlight that powers the rest of the route.",
+    "Helios orbits the Sun near Mercury. Its solar panels turn sunlight into electricity.",
   venus:
-    "Venus marks the optional relay location. On this route a second spacecraft receives power and sends it onward to Earth orbit.",
+    "If you choose the Venus route, a spacecraft near Venus acts as a relay. It receives laser light from Helios and sends the energy onward to Gaia in a new beam.",
   earth:
-    "Gaia receives light in Earth orbit. The ground station below receives the microwave downlink and supplies electricity to the grid.",
+    "Gaia receives laser light above Earth. It sends the energy the rest of the way as microwaves, which antennas on the ground can pick up.",
   collector:
-    "Helios uses solar panels near Mercury to turn sunlight into electricity. It converts some of that electricity into light for the next receiver.",
+    "The solar panels on Helios turn sunlight into electricity. That electricity powers a laser, which makes a beam of light to carry energy to the next spacecraft.",
   relay:
-    "On the Venus route this station receives light, converts it into electricity, then sends part of that power on to Gaia as light.",
+    "The Venus relay turns the laser light it receives into electricity. It uses some of that electricity to power its own laser and send a new beam to Gaia.",
   receiver:
-    "Gaia is the receiving station in Earth orbit. It collects incoming light, converts it to electricity and uses part of that electricity for the microwave downlink.",
+    "Gaia circles Earth. It turns the incoming laser light back into electricity, then uses that electricity to send microwaves to the ground.",
   ground:
-    "The rectenna field on Earth receives microwaves and turns them into electricity. The grid receives what remains after the final electrical losses.",
+    "A field of antennas on Earth catches the microwaves and turns their energy back into electricity. The ground station feeds that electricity into the power grid.",
   optical:
-    "This part of the route carries power as light between spacecraft. The curve shows which stations exchange power.",
+    "On this part of the trip, the energy travels between spacecraft in a beam of laser light. The receiving spacecraft turns the light back into electricity.",
   downlink:
-    "The downlink carries microwave power from Gaia in Earth orbit to the rectenna field on the ground.",
+    "Gaia uses electricity to send energy down to Earth as microwaves. These are radio waves that the ground station can receive.",
   sunlight:
-    "Sunlight arriving at the collector is the starting point for the power budget. Panel tilt determines how much the array intercepts.",
+    "This is sunlight reaching Helios from the Sun. The spacecraft’s solar panels turn some of that sunlight into electricity.",
 
   captured:
     "Solar power intercepted by the panels at their current tilt, before conversion to electricity. This mission reading begins when you deploy the collector.",
@@ -116,11 +116,11 @@ export const helpContent = {
   thermalRejection:
     "This row applies the scenario’s assumed heat-related loss to captured solar power. A higher radiator setting leaves more power for conversion.",
   solarToElectric:
-    "The panels turn part of the remaining solar power into electricity. The output is the electrical power available at the collector.",
+    "The solar panels turn some of the sunlight they collect into electricity. Helios uses that electricity to run its laser.",
   conditioning:
     "The collector’s electronics prepare the electricity for transmission. The model deducts an assumed electrical loss here.",
   mercuryLaser:
-    "The collector converts electrical power into outgoing light. Only the optical output continues along the space link.",
+    "Electricity from the solar panels powers a laser on Helios. Some energy becomes heat, so the beam carries less power than the laser uses.",
   venusCapture:
     "The Venus relay intercepts a share of the light sent from Mercury. The rest counts as a loss on this link.",
   venusReceiver:
@@ -128,15 +128,15 @@ export const helpContent = {
   venusBuffer:
     "The Venus relay prepares the received electricity for retransmission. The model deducts an assumed loss during this step.",
   venusRetransmit:
-    "The Venus relay converts its remaining electricity back into light for the link to Gaia in Earth orbit.",
+    "The Venus relay uses the electricity it made from the incoming light to power its own laser. Its new beam carries energy to Gaia in Earth orbit.",
   beamDivergence:
     "The scenario assumes a share of the light sent toward Earth reaches the receiving station’s area. The alignment adjustment is applied in the next row.",
   receiverPointing:
     "The alignment slider determines how much arriving light Gaia collects. Moving farther from zero reduces the receiver’s optical input.",
   receiverConversion:
-    "Gaia converts the light it receives into electricity. That electrical output is available for the microwave downlink.",
+    "Gaia turns the laser light it receives into electricity. In the next step it uses that electricity to send microwaves to Earth.",
   microwaveConversion:
-    "Gaia converts electricity into microwave power. The conversion assumption setting controls the fraction that becomes the outgoing downlink.",
+    "Gaia uses electricity to make microwaves. The conversion setting determines how much of that electrical power leaves for Earth as radio waves.",
   downlinkCapture:
     "The ground field intercepts a share of the microwave power sent from Earth orbit. The rest counts as a loss before conversion.",
   gridHandoff:
